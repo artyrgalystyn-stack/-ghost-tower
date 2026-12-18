@@ -222,7 +222,7 @@ class WallsMode extends Phaser.Scene{
  jumpFromWall(holdMs){
   if(!this.hero.attached||this.dead)return;
   const high=holdMs>200,side=this.hero.side,from=this.hero.targetSection,targetIndex=Math.min(this.sections.length-1,from+1),target=this.sections[targetIndex];
-  this.hero.attached=false;this.hero.side=null;this.hero.targetSection=targetIndex;
+  this.hero.attached=false;this.hero.jumpFromSide=side;this.hero.targetSide=side==='left'?'right':'left';this.hero.targetSection=targetIndex;
   const duration=high?.82:.66,dx=(side==='left'?1:-1)*(target.right-target.left-36);
   this.hero.vx=dx/duration;this.hero.vy=(high?-760:-630);this.hero.jumpAge=0;this.hero.jumpDuration=duration;this.hero.targetX=side==='left'?target.right-18:target.left+18;this.hero.targetY=target.y+24;
   haptic('light');
@@ -234,10 +234,10 @@ class WallsMode extends Phaser.Scene{
   if(this.hero.attached){const s=this.sections[this.hero.targetSection];this.hero.x=this.hero.side==='left'?s.left+18:s.right-18;this.hero.y=s.y+24}
   else{
    this.hero.vy+=1550*dt;this.hero.x+=this.hero.vx*dt;this.hero.y+=this.hero.vy*dt;this.hero.jumpAge+=dt;
-   const target=this.sections[this.hero.targetSection],wallX=this.hero.side==='left'?target.right-18:target.left+18;
-   const crossed=this.hero.side==='left'?this.hero.x>=wallX:this.hero.x<=wallX;
+   const target=this.sections[this.hero.targetSection],wallX=this.hero.targetSide==='right'?target.right-18:target.left+18;
+   const crossed=this.hero.targetSide==='right'?this.hero.x>=wallX:this.hero.x<=wallX;
    if(crossed&&this.hero.vy>0&&Math.abs(this.hero.y-target.y)<95){
-    this.hero.setPosition(wallX,target.y+24);this.hero.attached=true;this.hero.side=this.hero.side==='left'?'right':'left';this.hero.vx=this.hero.vy=0;
+    this.hero.setPosition(wallX,target.y+24);this.hero.attached=true;this.hero.side=this.hero.targetSide;this.hero.vx=this.hero.vy=0;
    }else if(this.hero.jumpAge>1.35||this.hero.y>this.cameras.main.scrollY+900)this.endRun();
   }
   if(this.started&&this.hero.y>this.lavaY-30)this.endRun();
