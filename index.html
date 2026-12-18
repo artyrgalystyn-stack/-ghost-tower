@@ -37,8 +37,8 @@ body{display:flex;justify-content:center;align-items:stretch}
       <div class="logo">GHOST<br>TOWER</div><div class="sub" id="greeting">CLIMB IF YOU DARE</div>
       <div class="souls">✦ <span id="soulsCount">0</span> SOULS</div>
       <div class="modes">
-        <button class="mode" data-mode="walls"><strong>🧗 Wall Kick</strong><small>Jump between the walls</small></button>
-        <button class="mode" data-mode="climb"><strong>👻 Endless Climb</strong><small>Coming in the next update</small></button>
+        <button class="mode" data-mode="walls"><strong>👻 Tower Climb</strong><small>Jump between haunted ledges</small></button>
+        <button class="mode" data-mode="climb"><strong>🌙 Endless Climb</strong><small>Vertical survival · collect souls</small></button>
         <button class="mode" data-mode="draw"><strong>✍️ Spirit Draw</strong><small>Coming in the next update</small></button>
         <button class="mode" data-mode="chess"><strong>♟ Ghost Chess</strong><small>Coming in the next update</small></button>
       </div>
@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch}
       <button id="share" class="secondary">♧ CHALLENGE A FRIEND</button>
       <button id="home" class="secondary">BACK TO TOWER</button>
     </section>
-    <div id="toast"></div><div id="hint" class="hidden">TAP ANYWHERE TO WALL-JUMP · AVOID THE HAZARDS</div>
+    <div id="toast"></div><div id="hint" class="hidden">TAP TO JUMP BETWEEN LEDGES · AVOID THE HAZARDS</div>
   </div>
 </div>
 <script>
@@ -379,29 +379,45 @@ class WallsMode extends Phaser.Scene {
   renderWorld(time,dt){
     const g=this.world;g.clear();
     const top=this.cameras.main.scrollY-110,bottom=this.cameras.main.scrollY+920;
+    // A tall haunted shaft with alternating ledges, inspired by the reference game's vertical climb.
+    g.fillStyle(0x0b1532,.96);g.fillRect(0,top,390,bottom-top);
+    g.fillStyle(0x17264b,1);g.fillRect(0,top,24,bottom-top);g.fillRect(366,top,24,bottom-top);
+    g.fillStyle(0x263b66,1);g.fillRect(20,top,5,bottom-top);g.fillRect(365,top,5,bottom-top);
+    for(let y=Math.floor(top/90)*90;y<bottom;y+=90){
+      g.lineStyle(1,0x53719f,.15);g.lineBetween(25,y,365,y);
+      g.fillStyle(0x1b2b50,.7);g.fillRect(30,y+14,9,24);g.fillRect(351,y+49,9,21);
+      g.fillStyle(0x37eaff,.13);g.fillCircle(44,y+30,2);g.fillCircle(346,y+67,2);
+    }
     for(let i=0;i<this.sections.length;i++){
-      const q=this.sections[i];if(q.nextY>bottom||q.y<top)continue;
-      const next=this.sections[i+1]||{left:q.left,right:q.right};
-      const color=q.wallType==='ice'?0x245d7b:q.wallType==='moss'?0x315d43:0x26345d;
+      const q=this.sections[i];if(q.y>bottom||q.y<top)continue;
+      const leftSide=i%2===0;
+      const ledgeY=q.y+34;
+      const ledgeX=leftSide?24: q.right-52;
+      const ledgeW=leftSide?Math.min(100,q.left+38):Math.min(100,390-ledgeX-24);
+      const base=q.wallType==='ice'?0x245d7b:q.wallType==='moss'?0x315d43:0x26345d;
       const edge=q.wallType==='ice'?0x65dfff:q.wallType==='moss'?0x8be27c:0x7188bd;
-      // Build each corridor segment as a sloped polygon so both inner edges drift continuously.
-      g.fillStyle(color,1);
-      g.beginPath();g.moveTo(0,q.y);g.lineTo(q.left,q.y);g.lineTo(next.left,q.nextY);g.lineTo(0,q.nextY);g.closePath();g.fillPath();
-      g.beginPath();g.moveTo(q.right,q.y);g.lineTo(390,q.y);g.lineTo(390,q.nextY);g.lineTo(next.right,q.nextY);g.closePath();g.fillPath();
-      g.fillStyle(edge,1);
-      g.beginPath();g.moveTo(q.left-4,q.y);g.lineTo(q.left+4,q.y);g.lineTo(next.left+4,q.nextY);g.lineTo(next.left-4,q.nextY);g.closePath();g.fillPath();
-      g.beginPath();g.moveTo(q.right-4,q.y);g.lineTo(q.right+4,q.y);g.lineTo(next.right+4,q.nextY);g.lineTo(next.right-4,q.nextY);g.closePath();g.fillPath();
-      g.lineStyle(2,0x101b39,.75);g.lineBetween(q.left+13,q.y,next.left+13,q.nextY);g.lineBetween(q.right-13,q.y,next.right-13,q.nextY);
-      for(let yy=q.nextY+34;yy<q.y;yy+=42){
-        const t=(q.y-yy)/Math.max(1,q.y-q.nextY);
-        const lx=Phaser.Math.Linear(q.left,next.left,t),rx=Phaser.Math.Linear(q.right,next.right,t);
-        g.lineStyle(1,edge,.22);g.lineBetween(0,yy,lx-8,yy);g.lineBetween(rx+8,yy,390,yy);
-      }
-      if(q.wallType==='ice'){
-        g.fillStyle(0x9df3ff,.5);g.fillTriangle(q.left+2,q.y-15,q.left+25,q.y-38,q.left+17,q.y-7);
-        g.fillTriangle(q.right-2,q.nextY+40,q.right-25,q.nextY+15,q.right-18,q.nextY+48);
-      }else if(q.wallType==='moss'){
-        g.lineStyle(4,0x74c86b,.7);g.lineBetween(q.left+5,q.nextY+18,q.left+12,q.nextY+62);g.lineBetween(q.right-5,q.nextY+65,q.right-13,q.nextY+105);
+      g.fillStyle(base,1);g.fillRoundedRect(ledgeX,ledgeY,ledgeW,13,3);
+      g.fillStyle(edge,1);g.fillRect(ledgeX,ledgeY,ledgeW,3);
+      g.fillStyle(0x071329,1);g.fillRect(ledgeX+4,ledgeY+9,ledgeW-8,5);
+      g.fillStyle(0x8befff,.45);g.fillRect(ledgeX+8,ledgeY+4,Math.max(8,ledgeW-16),1);
+      // Tower masonry and small cyan runes.
+      g.fillStyle(0x1b2b50,.95);
+      if(leftSide)g.fillRect(24,ledgeY+13,ledgeW+3,22);else g.fillRect(ledgeX-3,ledgeY+13,390-ledgeX-21,22);
+      g.fillStyle(0x5cf4ff,.22);g.fillCircle(leftSide?ledgeX+ledgeW-12:ledgeX+12,ledgeY-5,3);
+      for(const h of q.hazards){
+        if(h.type==='laser'){
+          const hy=h.y+Math.sin(time/260+h.phase)*5;
+          g.lineStyle(7,0xff4fd8,.12);g.lineBetween(55,hy,335,hy);
+          g.lineStyle(2,0xff79e6,.9);g.lineBetween(55,hy,335,hy);
+        }else if(h.type==='saw'){
+          const hx=h.x+Math.sin(time/300+h.phase)*7;
+          g.fillStyle(0x8296b8,1);g.fillCircle(hx,h.y,14);g.lineStyle(2,0xe3f2ff,1);g.strokeCircle(hx,h.y,11);
+          for(let a=0;a<8;a++){const ang=a*Math.PI/4+time/180;g.lineBetween(hx+Math.cos(ang)*8,h.y+Math.sin(ang)*8,hx+Math.cos(ang)*18,h.y+Math.sin(ang)*18)}
+          g.fillStyle(0x273b5d,1);g.fillCircle(hx,h.y,4);
+        }else{
+          const dir=h.side==='left'?1:-1;g.fillStyle(0xff718c,1);
+          for(let k=0;k<3;k++){const x=h.x+dir*k*9;g.fillTriangle(x-6,h.y+8,x,h.y-12,x+6,h.y+8)}
+        }
       }
     }
     for(const q of this.souls){
@@ -410,37 +426,23 @@ class WallsMode extends Phaser.Scene {
       g.fillStyle(0x10385a,1);g.fillCircle(q.x-2,y-1,1);g.fillCircle(q.x+2,y-1,1);
     }
     for(const t of this.trails){g.fillStyle(0x55f5ff,Math.max(0,t.life/.34)*.28);g.fillCircle(t.x,t.y,6)}
-    for(const h of this.hazards){
-      if(h.type==='laser'){
-        const y=h.y+Math.sin(time/260+h.phase)*5;g.lineStyle(7,0xff4fd8,.12);g.lineBetween(h.x-95,y,h.x+95,y);
-        g.lineStyle(2,0xff79e6,.9);g.lineBetween(h.x-95,y,h.x+95,y);
-      }else if(h.type==='saw'){
-        const x=h.x+Math.sin(time/300+h.phase)*7;g.fillStyle(0x8296b8,1);g.fillCircle(x,h.y,15);
-        g.lineStyle(2,0xe3f2ff,1);g.strokeCircle(x,h.y,12);
-        for(let a=0;a<8;a++){const ang=a*Math.PI/4+time/180;g.lineBetween(x+Math.cos(ang)*9,h.y+Math.sin(ang)*9,x+Math.cos(ang)*19,h.y+Math.sin(ang)*19)}
-        g.fillStyle(0x273b5d,1);g.fillCircle(x,h.y,4);
-      }else{
-        const dir=h.side==='left'?1:-1;g.fillStyle(0xff718c,1);
-        for(let k=0;k<3;k++){const x=h.x+dir*k*9;g.fillTriangle(x-6,h.y+8,x,h.y-12,x+6,h.y+8)}
-      }
-    }
     if(this.started){
-      const y=this.lavaY;g.fillGradientStyle(0xffa12f,0xffa12f,0xb51e26,0xb51e26,1);
+      const y=this.lavaY;g.fillGradientStyle(0x37eaff,0x37eaff,0x263bff,0x263bff,1);
       g.beginPath();g.moveTo(0,y);
       for(let x=0;x<=390;x+=8)g.lineTo(x,y+Math.sin(x*.055+time/210)*5);
       g.lineTo(390,y+38);g.lineTo(0,y+38);g.closePath();g.fillPath();
       this.emberClock+=dt;
       if(this.emberClock>.09){this.emberClock=0;this.embers.push({x:this.fxRng()*390,y:y+8,life:.7})}
       this.embers=this.embers.filter(e=>e.life>0);
-      for(const e of this.embers){e.life-=dt;e.y-=50*dt;g.fillStyle(0xffb347,e.life/.7);g.fillCircle(e.x,e.y,2)}
+      for(const e of this.embers){e.life-=dt;e.y-=50*dt;g.fillStyle(0x9dfaff,e.life/.7);g.fillCircle(e.x,e.y,2)}
     }
     if(this.firstRunHints){
       if(!this.hintLabels)this.hintLabels=[
-        this.add.text(0,0,'TAP · SHORT WALL KICK',{fontSize:'10px',color:'#b8faff',backgroundColor:'#09213b',padding:{x:5,y:3}}).setDepth(3),
-        this.add.text(0,0,'HOLD · POWER JUMP',{fontSize:'10px',color:'#e4caff',backgroundColor:'#24143d',padding:{x:5,y:3}}).setDepth(3)
+        this.add.text(0,0,'TAP · JUMP TO THE NEXT LEDGE',{fontSize:'10px',color:'#b8faff',backgroundColor:'#09213b',padding:{x:5,y:3}}).setDepth(3),
+        this.add.text(0,0,'HOLD · HIGHER JUMP',{fontSize:'10px',color:'#e4caff',backgroundColor:'#24143d',padding:{x:5,y:3}}).setDepth(3)
       ];
-      this.hintLabels[0].setPosition(145,this.sections[1].y-58).setVisible(this.sections[1].y>top&&this.sections[1].y<bottom);
-      this.hintLabels[1].setPosition(145,this.sections[2].y-58).setVisible(this.sections[2].y>top&&this.sections[2].y<bottom);
+      this.hintLabels[0].setPosition(120,this.sections[1].y-58).setVisible(this.sections[1].y>top&&this.sections[1].y<bottom);
+      this.hintLabels[1].setPosition(140,this.sections[2].y-58).setVisible(this.sections[2].y>top&&this.sections[2].y<bottom);
     }
   }
   endRun(){
@@ -489,7 +491,7 @@ class Result extends Phaser.Scene {
     render:{antialias:true,pixelArt:false,roundPixels:true},scene:[Boot,Menu,WallsMode,ClimbMode,DrawMode,ChessMode,ModeStub,Result]});
   document.querySelectorAll('.mode').forEach(btn=>btn.addEventListener('click',()=>{
     const mode=btn.dataset.mode;
-    if(mode!=='walls'){game.scene.start(({climb:'ClimbMode',draw:'DrawMode',chess:'ChessMode'})[mode]);ui.menu.classList.add('hidden');return}
+    if(mode==='climb'||mode==='walls'){ui.menu.classList.add('hidden');game.scene.stop('Result');game.scene.stop('Menu');game.scene.start('WallsMode',{seed:todaySeed});return} if(mode!=='walls'){game.scene.start(({draw:'DrawMode',chess:'ChessMode'})[mode]);ui.menu.classList.add('hidden');return}
     ui.menu.classList.add('hidden');game.scene.stop('Result');game.scene.stop('Menu');game.scene.start('WallsMode',{seed:todaySeed});
   }));
   document.querySelector('#retry').addEventListener('click',()=>{ui.result.classList.add('hidden');game.scene.stop('Result');game.scene.stop('Menu');game.scene.start('WallsMode',{seed:todaySeed})});
