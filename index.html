@@ -211,7 +211,7 @@ class WallsMode extends Phaser.Scene {
     this.hero.add([this.glow,this.scarf,this.body]);this.hero.setScale(1.35);
     this.generateInitial();
     const first=this.sections[0];
-    this.hero.setPosition(first.left+17,first.y+18);
+    this.hero.setPosition(first.x+first.width/2,first.y-20);
     this.hero.vx=0;this.hero.vy=0;this.hero.attached=true;this.hero.side='left';
     this.hero.targetSection=0;this.drawHero();
     this.add.text(14,13,'GHOST TOWER',{fontSize:'12px',fontStyle:'bold',color:'#9cefff'}).setScrollFactor(0).setDepth(20);
@@ -270,30 +270,27 @@ class WallsMode extends Phaser.Scene {
     this.lastGenerated=y;
   }
   makeSection(y,previousLeft,previousRight,index){
-    const rise=120+this.rand()*100;
-    const prevCenter=(previousLeft+previousRight)/2;
-    const center=Phaser.Math.Clamp(prevCenter+(this.rand()-.5)*72,150,240);
-    const width=Phaser.Math.Clamp(250+(this.rand()-.5)*26,224,263);
-    const left=Phaser.Math.Clamp(center-width/2,24,112);
-    const right=Phaser.Math.Clamp(center+width/2,278,366);
+    const rise=112+this.rand()*48;
+    const side=index%2===0?'left':'right';
+    const width=82+this.rand()*24;
+    const x=side==='left'?34+this.rand()*34:322-width-this.rand()*34;
     const nextY=y-rise;
     const height=Math.max(0,Math.floor((650-nextY)/10));
     const wallType=this.rollWallType(height);
     const hazards=[],souls=[];
     const difficulty=Phaser.Math.Clamp(height/1800,0,1);
-    if(index>3&&this.rand()<.18+difficulty*.24){
-      const side=this.rand()<.5?'left':'right';
-      hazards.push({type:'spike',side,x:side==='left'?left+28:right-28,y:nextY+rise*(.35+this.rand()*.3)});
+    if(index>3&&this.rand()<.16+difficulty*.2){
+      hazards.push({type:'spike',side,x:x+width*(.25+this.rand()*.5),y:y-12});
     }
-    if(index>7&&this.rand()<.08+difficulty*.18){
-      const side=this.rand()<.5?'left':'right';
-      hazards.push({type:'saw',side,x:side==='left'?left+35:right-35,y:nextY+rise*(.35+this.rand()*.3),phase:this.rand()*6.28});
+    if(index>7&&this.rand()<.07+difficulty*.14){
+      hazards.push({type:'saw',side,x:195+(this.rand()-.5)*100,y:y-rise*.45,phase:this.rand()*6.28});
     }
-    if(index>12&&this.rand()<.04+difficulty*.08){
-      hazards.push({type:'laser',x:(left+right)/2,y:nextY+rise*.55,phase:this.rand()*6.28});
+    if(index>12&&this.rand()<.04+difficulty*.07){
+      hazards.push({type:'laser',x:195,y:y-rise*.55,phase:this.rand()*6.28});
     }
-    if(this.rand()<.78)souls.push({x:(left+right)/2+(this.rand()-.5)*58,y:nextY+rise*.48,taken:false});
-    return{y,left,right,nextY,rise,wallType,hazards,souls};
+    if(this.rand()<.82)souls.push({x:x+width/2,y:y-rise*.5,taken:false});
+    // Keep left/right bounds for existing hazard checks and camera helpers.
+    return{x,width,side,y,nextY,rise,left:x,right:x+width,wallType,hazards,souls};
   }
   generateMore(){
     while(this.lastGenerated>this.cameras.main.scrollY-1450){
