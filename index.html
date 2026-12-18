@@ -208,8 +208,10 @@ class WallsMode extends Phaser.Scene {
     this.generateInitial();
     this.input.on('pointerdown',p=>{if(p.y<48&&p.x>320)return;if(this.paused){this.togglePause();return}this.wallJump()});
     this.keyJump=this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-    this.cameras.main.startFollow(this.hero,false,0,0.12,0,180);
-    this.cameras.main.setFollowOffset(0,150);
+    // Keep the full tower width visible; only follow the hero vertically.
+    this.cameras.main.stopFollow();
+    this.cameras.main.scrollX=0;
+    this.cameras.main.scrollY=this.hero.y-520;
     this.startTime=0;this.elapsed=0;this.lavaY=700;
     ui.menu.classList.add('hidden');ui.result.classList.add('hidden');ui.hint.classList.remove('hidden');
     this.events.once('shutdown',()=>ui.hint.classList.add('hidden'));
@@ -261,8 +263,13 @@ class WallsMode extends Phaser.Scene {
   spawnBurst(x,y){for(let i=0;i<9;i++)this.particles.push({x,y,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*190,life:.45})}
   togglePause(){this.paused=!this.paused;this.pauseText.setVisible(this.paused)}
   update(time,delta){
+    const dt=Math.min(Math.max(delta/1000,0),.033);
+    // Horizontal camera movement is disabled permanently so both walls stay visible.
+    this.cameras.main.scrollX=0;
+    const targetScrollY=this.hero.y-520;
+    this.cameras.main.scrollY+=(targetScrollY-this.cameras.main.scrollY)*Math.min(1,dt*7);
+    this.cameras.main.scrollX=0;
     if(this.dead||this.paused)return;
-    const dt=Math.min(delta/1000,.033);
     if(this.started)this.elapsed+=dt;
     const ramp=1+Math.min(1.3,this.elapsed/65);
     this.hero.vy+=Config.gravity*dt;
