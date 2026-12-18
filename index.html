@@ -308,7 +308,7 @@ class WallsMode extends Phaser.Scene {
     const targetIndex=Math.min(this.sections.length-1,from+leap);
     const target=this.sections[targetIndex];
     const side=this.hero.side;
-    const targetSide=side==='left'?'right':'left';
+    const targetSide=target.side;
     const targetX=targetSide==='right'?target.right-17:target.left+17;
     const targetY=target.y+18;
     const duration=(leap===2?1.12:.72)+charge*.18;
