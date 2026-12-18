@@ -38,11 +38,11 @@ body{display:flex;justify-content:center;align-items:stretch}
       <div class="souls">✦ <span id="soulsCount">0</span> SOULS</div>
       <div class="modes">
         <button class="mode" data-mode="walls"><strong>👻 Tower Climb</strong><small>Jump between haunted ledges</small></button>
-        <button class="mode" data-mode="climb"><strong>🌙 Endless Climb</strong><small>Vertical survival · collect souls</small></button>
+        <button class="mode" data-mode="climb"><strong>🌙 Endless Climb</strong><small>Same wall-jump climb · endless score</small></button>
         <button class="mode" data-mode="draw"><strong>✍️ Spirit Draw</strong><small>Coming in the next update</small></button>
         <button class="mode" data-mode="chess"><strong>♟ Ghost Chess</strong><small>Coming in the next update</small></button>
       </div>
-      <div class="daily">🌙 DAILY TOWER · <b id="dailySeed">TODAY</b><br>Everyone climbs the same seeded tower.</div>
+      <div class="daily">🌙 DAILY TOWER · <b id="dailySeed">TODAY</b><br>Same seeded tower for every player · climb, dodge and collect souls.</div>
     </section>
     <section id="result" class="panel hidden">
       <div class="resultTitle">RUN ENDED</div><div class="sub">THE TOWER CLAIMS ANOTHER</div>
@@ -239,23 +239,34 @@ class WallsMode extends Phaser.Scene {
   }
   drawBackground(){
     const g=this.bg;g.clear();
-    g.fillGradientStyle(0x11143d,0x11143d,0x062b3c,0x062b3c,1);g.fillRect(0,-120000,390,121000);
-    for(let i=0;i<28;i++){
-      const x=(i*83+19)%390,y=-((i*197+60)%120000),r=1+(i%3)*.5;
-      g.fillStyle(0x9cefff,.22+(i%4)*.08);g.fillCircle(x,y,r);
+    g.fillGradientStyle(0x17143f,0x11143d,0x062b3c,0x061526,1);g.fillRect(0,-120000,390,121000);
+    // Moonlit haze and distant haunted spires.
+    g.fillStyle(0x8c7dff,.07);g.fillCircle(300,-420,145);
+    for(let i=0;i<44;i++){
+      const x=(i*83+19)%390,y=-((i*197+60)%120000),r=.7+(i%4)*.45;
+      g.fillStyle(i%5===0?0xc7a8ff:0x9cefff,.2+(i%4)*.07);g.fillCircle(x,y,r);
     }
     const silhouettes=this.add.graphics().setDepth(-2).setScrollFactor(.28);
-    for(let i=0;i<24;i++){
+    for(let i=0;i<34;i++){
       const x=(i*71)%390,w=22+(i%4)*12,h=180+(i%6)*54,y=-((i*317)%120000);
       silhouettes.fillStyle(i%2?0x101d3c:0x132344,.62);
       silhouettes.fillRect(x,y,w,h);silhouettes.fillTriangle(x-5,y+5,x+w/2,y-28,x+w+5,y+5);
+      silhouettes.fillStyle(0x6a5ca8,.12);silhouettes.fillRect(x+4,y+24,3,Math.max(20,h-36));
     }
+    this.moon=this.add.graphics().setDepth(-2).setScrollFactor(.22);
+    this.moon.fillStyle(0xd8d5ff,.12);this.moon.fillCircle(300,-420,66);
+    this.moon.fillStyle(0xe5e2ff,.8);this.moon.fillCircle(300,-420,43);
+    this.moon.fillStyle(0x17143f,1);this.moon.fillCircle(319,-435,42);
   }
   drawHero(){
-    this.glow.clear();this.glow.fillStyle(0x37eaff,.13);this.glow.fillCircle(0,0,34);this.glow.fillStyle(0x37eaff,.2);this.glow.fillCircle(0,0,21);
-    this.body.clear();this.body.fillStyle(0x020817,1);this.body.fillRoundedRect(-14,-19,28,37,11);
-    this.body.fillStyle(0x111d40,1);this.body.fillTriangle(-16,-7,0,-28,16,-7);
-    this.body.fillStyle(0xeaffff,1);this.body.fillCircle(-5,-6,2.7);this.body.fillCircle(5,-6,2.7);
+    this.glow.clear();this.glow.fillStyle(0x37eaff,.10);this.glow.fillCircle(0,0,38);this.glow.fillStyle(0x37eaff,.18);this.glow.fillCircle(0,0,25);
+    this.body.clear();
+    // Rounded ghost hood, tapered lower body and luminous face.
+    this.body.fillStyle(0x020817,.96);this.body.fillRoundedRect(-14,-19,28,34,12);
+    this.body.fillStyle(0x17274c,1);this.body.fillRoundedRect(-11,-17,22,29,10);
+    this.body.fillStyle(0x17274c,1);this.body.fillTriangle(-12,7,-7,19,0,8);this.body.fillTriangle(0,8,8,19,13,6);
+    this.body.fillStyle(0xeaffff,1);this.body.fillEllipse(-5,-5,4,6);this.body.fillEllipse(5,-5,4,6);
+    this.body.fillStyle(0x36dfff,.9);this.body.fillCircle(-5,-5,1.3);this.body.fillCircle(5,-5,1.3);
     this.scarf.clear();const v=Phaser.Math.Clamp(this.hero.vx/500,-1,1);
     this.scarf.lineStyle(5,0x20dfff,1);this.scarf.beginPath();this.scarf.moveTo(-3,7);
     this.scarf.lineTo(-14-v*9,12);this.scarf.lineTo(-24-v*14,8+Math.sin(this.time.now/90)*3);this.scarf.strokePath();
@@ -378,12 +389,25 @@ class WallsMode extends Phaser.Scene {
     const top=this.cameras.main.scrollY-110,bottom=this.cameras.main.scrollY+920;
     // A tall haunted shaft with alternating ledges, inspired by the reference game's vertical climb.
     g.fillStyle(0x0b1532,.96);g.fillRect(0,top,390,bottom-top);
-    g.fillStyle(0x17264b,1);g.fillRect(0,top,24,bottom-top);g.fillRect(366,top,24,bottom-top);
-    g.fillStyle(0x263b66,1);g.fillRect(20,top,5,bottom-top);g.fillRect(365,top,5,bottom-top);
+    // Two distinct climbable walls: crystalline ice on the left, sticky violet moss on the right.
+    g.fillGradientStyle(0x254d79,0x15284e,0x101b3b,0x182043,1);g.fillRect(0,top,27,bottom-top);
+    g.fillGradientStyle(0x38265f,0x241d4d,0x171b3c,0x201b43,1);g.fillRect(363,top,27,bottom-top);
+    g.fillStyle(0x9beaff,.72);g.fillRect(24,top,3,bottom-top);
+    g.fillStyle(0xb875ff,.48);g.fillRect(363,top,3,bottom-top);
+    for(let y=Math.floor(top/76)*76;y<bottom;y+=76){
+      // Ice facets and frost glints.
+      g.fillStyle(0x8cecff,.35);g.fillTriangle(3,y+8,15,y+25,3,y+42);
+      g.fillStyle(0x4ab9e8,.26);g.fillTriangle(15,y+25,24,y+10,24,y+43);
+      g.lineStyle(1,0xb9f4ff,.26);g.lineBetween(5,y+52,20,y+65);
+      // Purple moss patches cling to the opposite wall.
+      g.fillStyle(0x8b55bd,.55);g.fillRoundedRect(366,y+10,17,28,8);
+      g.fillStyle(0xb56bdd,.34);g.fillCircle(371,y+42,5);g.fillCircle(380,y+48,4);
+      g.fillStyle(0x5cf4ff,.18);g.fillCircle(34,y+33,2);
+      g.fillStyle(0xd49aff,.24);g.fillCircle(356,y+60,2);
+    }
     for(let y=Math.floor(top/90)*90;y<bottom;y+=90){
-      g.lineStyle(1,0x53719f,.15);g.lineBetween(25,y,365,y);
-      g.fillStyle(0x1b2b50,.7);g.fillRect(30,y+14,9,24);g.fillRect(351,y+49,9,21);
-      g.fillStyle(0x37eaff,.13);g.fillCircle(44,y+30,2);g.fillCircle(346,y+67,2);
+      g.lineStyle(1,0x53719f,.12);g.lineBetween(28,y,362,y);
+      g.fillStyle(0x1b2b50,.55);g.fillRect(31,y+14,8,24);g.fillRect(351,y+49,8,21);
     }
     for(let i=0;i<this.sections.length;i++){
       const q=this.sections[i];if(q.y>bottom||q.y<top)continue;
@@ -421,6 +445,13 @@ class WallsMode extends Phaser.Scene {
       const y=q.y+Math.sin(time/260+q.x*.03)*4;
       g.fillStyle(0x25dfff,.14);g.fillCircle(q.x,y,16);g.fillStyle(0xaaffff,1);g.fillEllipse(q.x,y,10,13);
       g.fillStyle(0x10385a,1);g.fillCircle(q.x-2,y-1,1);g.fillCircle(q.x+2,y-1,1);
+    }
+    // Faint wandering ghost climbers add depth without interfering with collisions.
+    for(let i=0;i<7;i++){
+      const gy=top+((i*173+time*.018)%(bottom-top));
+      const gx=i%2===0?48+Math.sin(time/900+i)*9:342+Math.sin(time/1100+i)*8;
+      g.fillStyle(0x8feaff,.10);g.fillEllipse(gx,gy,17,24);
+      g.fillStyle(0xc9faff,.24);g.fillCircle(gx-4,gy-3,1.5);g.fillCircle(gx+4,gy-3,1.5);
     }
     for(const t of this.trails){g.fillStyle(0x55f5ff,Math.max(0,t.life/.34)*.28);g.fillCircle(t.x,t.y,6)}
     if(this.started){
