@@ -178,6 +178,7 @@ class Menu extends Phaser.Scene {
     this.scene.stop('Result');
     this.cameras.main.setBackgroundColor(Config.colors.bg);
     this.cameras.main.setBackgroundColor(0x080d27);
+    const menuBg=this.add.graphics().setDepth(-1);menuBg.fillGradientStyle(0x10143b,0x10143b,0x071c2d,0x071c2d,1);menuBg.fillRect(0,0,390,780);
     this.stars=[];this.starGraphics=this.add.graphics().setScrollFactor(0).setDepth(0);
     for(let i=0;i<52;i++)this.stars.push({x:(i*83+19)%390,y:(i*137+31)%780,r:0.7+(i%3)*0.45,phase:i*.73});
     this.events.on('update',time=>this.drawStars(time));
@@ -215,9 +216,8 @@ class WallsMode extends Phaser.Scene {
   }
   drawBackground(){
     const g=this.bg;g.clear();g.fillGradientStyle(0x11143d,0x11143d,0x073b49,0x073b49,1);g.fillRect(0,-120000,390,121000);
-    g.setScrollFactor(.3);
-    for(let i=0;i<11;i++){const x=(i*47)%390,w=24+(i%4)*13,h=210+(i%5)*76,y=680-h;g.fillStyle(i%2?0x101d3c:0x132344,.72);g.fillRect(x,y,w,h);g.fillTriangle(x-5,y+5,x+w/2,y-35-(i%3)*12,x+w+5,y+5);g.fillStyle(0x1c4860,.34);for(let wy=y+34;wy<680;wy+=42)g.fillRect(x+6,wy,3,7)}
-    g.setScrollFactor(1);
+    const towers=this.add.graphics().setDepth(-2).setScrollFactor(.3);
+    for(let i=0;i<11;i++){const x=(i*47)%390,w=24+(i%4)*13,h=210+(i%5)*76,y=680-h;towers.fillStyle(i%2?0x101d3c:0x132344,.72);towers.fillRect(x,y,w,h);towers.fillTriangle(x-5,y+5,x+w/2,y-35-(i%3)*12,x+w+5,y+5);towers.fillStyle(0x1c4860,.34);for(let wy=y+34;wy<680;wy+=42)towers.fillRect(x+6,wy,3,7)}
   }
   drawHero(){
     const glow=this.heroGlow,scarf=this.heroScarf,b=this.heroBody;
