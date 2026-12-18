@@ -189,7 +189,7 @@ class Menu extends Phaser.Scene {
 class WallsMode extends Phaser.Scene {
   constructor(){super('WallsMode')}
   init(data){
-    this.seed=data?.seed||todaySeed;this.rng=seeded(this.seed);
+    this.seed=data?.seed||todaySeed;this.rng=seeded(this.seed);this.fxRng=seeded(this.seed^0x9e3779b9);
     this.started=false;this.dead=false;this.paused=false;this.score=0;this.earned=0;
     this.sections=[];this.hazards=[];this.souls=[];this.trails=[];this.embers=[];
     this.lastGenerated=0;this.pointerHeld=false;this.chargeStart=0;this.charge=0;
@@ -381,13 +381,21 @@ class WallsMode extends Phaser.Scene {
     const top=this.cameras.main.scrollY-110,bottom=this.cameras.main.scrollY+920;
     for(let i=0;i<this.sections.length;i++){
       const q=this.sections[i];if(q.nextY>bottom||q.y<top)continue;
+      const next=this.sections[i+1]||{left:q.left,right:q.right};
       const color=q.wallType==='ice'?0x245d7b:q.wallType==='moss'?0x315d43:0x26345d;
       const edge=q.wallType==='ice'?0x65dfff:q.wallType==='moss'?0x8be27c:0x7188bd;
-      g.fillStyle(color,1);g.fillRect(0,q.nextY,q.left,q.y-q.nextY+3);g.fillRect(q.right,q.nextY,390-q.right,q.y-q.nextY+3);
-      g.fillStyle(edge,1);g.fillRect(q.left-4,q.nextY,8,q.y-q.nextY+3);g.fillRect(q.right-4,q.nextY,8,q.y-q.nextY+3);
-      g.lineStyle(2,0x101b39,.75);g.lineBetween(q.left+13,q.nextY,q.left+13,q.y);g.lineBetween(q.right-13,q.nextY,q.right-13,q.y);
+      // Build each corridor segment as a sloped polygon so both inner edges drift continuously.
+      g.fillStyle(color,1);
+      g.beginPath();g.moveTo(0,q.y);g.lineTo(q.left,q.y);g.lineTo(next.left,q.nextY);g.lineTo(0,q.nextY);g.closePath();g.fillPath();
+      g.beginPath();g.moveTo(q.right,q.y);g.lineTo(390,q.y);g.lineTo(390,q.nextY);g.lineTo(next.right,q.nextY);g.closePath();g.fillPath();
+      g.fillStyle(edge,1);
+      g.beginPath();g.moveTo(q.left-4,q.y);g.lineTo(q.left+4,q.y);g.lineTo(next.left+4,q.nextY);g.lineTo(next.left-4,q.nextY);g.closePath();g.fillPath();
+      g.beginPath();g.moveTo(q.right-4,q.y);g.lineTo(q.right+4,q.y);g.lineTo(next.right+4,q.nextY);g.lineTo(next.right-4,q.nextY);g.closePath();g.fillPath();
+      g.lineStyle(2,0x101b39,.75);g.lineBetween(q.left+13,q.y,next.left+13,q.nextY);g.lineBetween(q.right-13,q.y,next.right-13,q.nextY);
       for(let yy=q.nextY+34;yy<q.y;yy+=42){
-        g.lineStyle(1,edge,.22);g.lineBetween(0,yy,q.left-8,yy);g.lineBetween(q.right+8,yy,390,yy);
+        const t=(q.y-yy)/Math.max(1,q.y-q.nextY);
+        const lx=Phaser.Math.Linear(q.left,next.left,t),rx=Phaser.Math.Linear(q.right,next.right,t);
+        g.lineStyle(1,edge,.22);g.lineBetween(0,yy,lx-8,yy);g.lineBetween(rx+8,yy,390,yy);
       }
       if(q.wallType==='ice'){
         g.fillStyle(0x9df3ff,.5);g.fillTriangle(q.left+2,q.y-15,q.left+25,q.y-38,q.left+17,q.y-7);
@@ -422,7 +430,7 @@ class WallsMode extends Phaser.Scene {
       for(let x=0;x<=390;x+=8)g.lineTo(x,y+Math.sin(x*.055+time/210)*5);
       g.lineTo(390,y+38);g.lineTo(0,y+38);g.closePath();g.fillPath();
       this.emberClock+=dt;
-      if(this.emberClock>.09){this.emberClock=0;this.embers.push({x:this.rand()*390,y:y+8,life:.7})}
+      if(this.emberClock>.09){this.emberClock=0;this.embers.push({x:this.fxRng()*390,y:y+8,life:.7})}
       this.embers=this.embers.filter(e=>e.life>0);
       for(const e of this.embers){e.life-=dt;e.y-=50*dt;g.fillStyle(0xffb347,e.life/.7);g.fillCircle(e.x,e.y,2)}
     }
