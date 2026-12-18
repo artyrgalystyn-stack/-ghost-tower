@@ -71,20 +71,83 @@ const Config = {
 /* ============================== STORAGE ============================== */
 class Storage {
   static defaults(){ return {souls:0,best:{walls:0,climb:0,draw:0,chess:0},skins:['default']}; }
-  static async get(){
-    const fallback=()=>{try{return {...Storage.defaults(),...JSON.parse(localStorage.getItem('ghostTowerSave')||'{}')}}catch(e){return Storage.defaults()}};
-    const tg=window.Telegram?.WebApp;
-    if(tg?.CloudStorage?.getItem){
-      return await new Promise(resolve=>tg.CloudStorage.getItem('ghostTowerSave',(err,val)=>{
-        if(!err&&val){try{resolve({...Storage.defaults(),...JSON.parse(val)})}catch(e){resolve(fallback())}}else resolve(fallback());
-      }));
-    }
-    return fallback();
+
+  static hasTelegramSession(){
+    try{
+      const tg=window.Telegram?.WebApp;
+      return !!(typeof tg?.initData==='string'&&tg.initData.trim().length>0);
+    }catch(e){return false}
   }
+
+  static fallback(){
+    try{
+      const raw=window.localStorage.getItem('ghostTowerSave');
+      const parsed=raw?JSON.parse(raw):{};
+      const defaults=Storage.defaults();
+      return {...defaults,...(parsed&&typeof parsed==='object'?parsed:{}),
+        best:{...defaults.best,...(parsed?.best&&typeof parsed.best==='object'?parsed.best:{})}};
+    }catch(e){return Storage.defaults()}
+  }
+
+  static async get(){
+    const fallback=()=>Storage.fallback();
+    try{
+      const tg=window.Telegram?.WebApp;
+      if(!Storage.hasTelegramSession()||typeof tg?.CloudStorage?.getItem!=='function')return fallback();
+
+      const cloudValue=await new Promise(resolve=>{
+        let settled=false;
+        const finish=value=>{
+          if(settled)return;
+          settled=true;
+          clearTimeout(timer);
+          resolve(value);
+        };
+        const timer=setTimeout(()=>finish(null),1500);
+        try{
+          tg.CloudStorage.getItem('ghostTowerSave',(err,val)=>{
+            if(err||!val){finish(null);return}
+            finish(val);
+          });
+        }catch(e){finish(null)}
+      });
+
+      if(typeof cloudValue==='string'&&cloudValue.length){
+        try{
+          const parsed=JSON.parse(cloudValue);
+          if(parsed&&typeof parsed==='object'){
+            const defaults=Storage.defaults();
+            return {...defaults,...parsed,best:{...defaults.best,...(parsed.best&&typeof parsed.best==='object'?parsed.best:{})}};
+          }
+        }catch(e){}
+      }
+      return fallback();
+    }catch(e){return fallback()}
+  }
+
   static async set(data){
-    try{localStorage.setItem('ghostTowerSave',JSON.stringify(data))}catch(e){}
-    const tg=window.Telegram?.WebApp;
-    if(tg?.CloudStorage?.setItem) tg.CloudStorage.setItem('ghostTowerSave',JSON.stringify(data),()=>{});
+    let serialized;
+    try{serialized=JSON.stringify(data)}catch(e){return}
+    if(typeof serialized!=='string')return;
+
+    try{window.localStorage.setItem('ghostTowerSave',serialized)}catch(e){}
+
+    try{
+      const tg=window.Telegram?.WebApp;
+      if(!Storage.hasTelegramSession()||typeof tg?.CloudStorage?.setItem!=='function')return;
+      await new Promise(resolve=>{
+        let settled=false;
+        const finish=()=>{
+          if(settled)return;
+          settled=true;
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer=setTimeout(finish,1500);
+        try{tg.CloudStorage.setItem('ghostTowerSave',serialized,()=>finish())}
+        catch(e){finish()}
+      });
+    }catch(e){}
   }
 }
 
