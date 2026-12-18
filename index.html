@@ -37,7 +37,7 @@ body{display:flex;justify-content:center;align-items:stretch}
       <div class="logo">GHOST<br>TOWER</div><div class="sub" id="greeting">CLIMB IF YOU DARE</div>
       <div class="souls">✦ <span id="soulsCount">0</span> SOULS</div>
       <div class="modes">
-        <button class="mode" data-mode="walls"><strong>👻 Tower Climb</strong><small>Jump between haunted ledges</small></button>
+        <button class="mode" data-mode="walls"><strong>👻 Tower Climb</strong><small>Bounce between the tower walls</small></button>
         <button class="mode" data-mode="climb"><strong>🌙 Endless Climb</strong><small>Same wall-jump climb · endless score</small></button>
         <button class="mode" data-mode="draw"><strong>✍️ Spirit Draw</strong><small>Coming in the next update</small></button>
         <button class="mode" data-mode="chess"><strong>♟ Ghost Chess</strong><small>Coming in the next update</small></button>
@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch}
       <button id="share" class="secondary">♧ CHALLENGE A FRIEND</button>
       <button id="home" class="secondary">BACK TO TOWER</button>
     </section>
-    <div id="toast"></div><div id="hint" class="hidden">TAP TO JUMP BETWEEN LEDGES · AVOID THE HAZARDS</div>
+    <div id="toast"></div><div id="hint" class="hidden">TAP TO KICK OFF THE WALL · HOLD TO LAUNCH HIGHER</div>
   </div>
 </div>
 <script>
@@ -259,54 +259,87 @@ class WallsMode extends Phaser.Scene {
     this.moon.fillStyle(0x17143f,1);this.moon.fillCircle(319,-435,42);
   }
   drawHero(){
-    this.glow.clear();this.glow.fillStyle(0x37eaff,.10);this.glow.fillCircle(0,0,38);this.glow.fillStyle(0x37eaff,.18);this.glow.fillCircle(0,0,25);
+    const t=this.time?.now||0, air=!this.hero.attached;
+    const speed=Math.min(1,Math.abs(this.hero.vx||0)/520);
+    const pulse=Math.sin(t/105), drift=Math.sin(t/165);
+    const lean=air?Phaser.Math.Clamp((this.hero.vx||0)/620,-.55,.55):0;
+    this.glow.clear();
+    this.glow.fillStyle(0x37eaff,.09);this.glow.fillCircle(0,0,40);
+    this.glow.fillStyle(0x37eaff,.16);this.glow.fillCircle(0,0,27);
     this.body.clear();
-    // Rounded ghost hood, tapered lower body and luminous face.
-    this.body.fillStyle(0x020817,.96);this.body.fillRoundedRect(-14,-19,28,34,12);
+    // Original ghost silhouette, animated procedurally so no external sprite sheet is required.
+    this.body.lineStyle(2,0x8befff,.45);
+    this.body.fillStyle(0x020817,.98);this.body.fillRoundedRect(-14,-19,28,34,12);
     this.body.fillStyle(0x17274c,1);this.body.fillRoundedRect(-11,-17,22,29,10);
-    this.body.fillStyle(0x17274c,1);this.body.fillTriangle(-12,7,-7,19,0,8);this.body.fillTriangle(0,8,8,19,13,6);
+    this.body.fillStyle(0x17274c,1);
+    const wave=air?Math.sin(t/75)*4:Math.sin(t/150)*2;
+    this.body.fillTriangle(-12,7,-7,19+wave,0,8);
+    this.body.fillTriangle(0,8,8,19-wave,13,6);
     this.body.fillStyle(0xeaffff,1);this.body.fillEllipse(-5,-5,4,6);this.body.fillEllipse(5,-5,4,6);
-    this.body.fillStyle(0x36dfff,.9);this.body.fillCircle(-5,-5,1.3);this.body.fillCircle(5,-5,1.3);
-    this.scarf.clear();const v=Phaser.Math.Clamp(this.hero.vx/500,-1,1);
-    this.scarf.lineStyle(5,0x20dfff,1);this.scarf.beginPath();this.scarf.moveTo(-3,7);
-    this.scarf.lineTo(-14-v*9,12);this.scarf.lineTo(-24-v*14,8+Math.sin(this.time.now/90)*3);this.scarf.strokePath();
+    this.body.fillStyle(0x36dfff,.95);this.body.fillCircle(-5,-5,1.3);this.body.fillCircle(5,-5,1.3);
+    // Tiny arms and feet change pose between wall-cling, ascent and fall.
+    this.body.lineStyle(3,0x9bdcff,.95);
+    this.body.beginPath();
+    if(air){
+      this.body.moveTo(-10,-5);this.body.lineTo(-19,-12+wave);
+      this.body.moveTo(10,-5);this.body.lineTo(19,-13-wave);
+    }else{
+      const reach=this.hero.side==='left'?1:-1;
+      this.body.moveTo(-10,-5);this.body.lineTo(-15-reach*3,-1+pulse);
+      this.body.moveTo(10,-5);this.body.lineTo(15+reach*3,-1-pulse);
+    }
+    this.body.strokePath();
+    this.scarf.clear();
+    const v=Phaser.Math.Clamp((this.hero.vx||0)/500,-1,1);
+    this.scarf.lineStyle(5,0x20dfff,1);this.scarf.beginPath();
+    this.scarf.moveTo(-3,7);
+    this.scarf.lineTo(-14-v*10,12+drift*2);
+    this.scarf.lineTo(-24-v*16,8+Math.sin(t/70)*4);
+    this.scarf.strokePath();
+    this.hero.rotation=air?lean:Math.sin(t/220)*.035;
+    this.hero.setScale(air?1.35+speed*.04:1.35+Math.sin(t/180)*.018,air?1.35-speed*.06:1.35+Math.sin(t/180)*.025);
   }
-  generateInitial(){
+    generateInitial(){
+    // Seeded, continuous shaft: each 120–220 px section nudges both inner walls.
     let y=650,left=55,right=335;
-    for(let i=0;i<22;i++){
+    for(let i=0;i<24;i++){
       const q=this.makeSection(y,left,right,i);this.sections.push(q);
       this.hazards.push(...q.hazards);this.souls.push(...q.souls);
-      y=q.nextY;left=q.left;right=q.right;
+      y=q.nextY;left=q.nextLeft;right=q.nextRight;
     }
     this.lastGenerated=y;
   }
   makeSection(y,previousLeft,previousRight,index){
-    const rise=112+this.rand()*48;
-    const side=index%2===0?'left':'right';
-    const width=82+this.rand()*24;
-    const x=side==='left'?34+this.rand()*34:322-width-this.rand()*34;
+    const rise=120+this.rand()*100;
     const nextY=y-rise;
-    const height=Math.max(0,Math.floor((650-nextY)/10));
-    const wallType=this.rollWallType(height);
+    const difficulty=Phaser.Math.Clamp((650-nextY)/18000,0,1);
+    const drift=(this.rand()-.5)*34;
+    let left=Phaser.Math.Clamp(previousLeft+drift,34,112);
+    let right=Phaser.Math.Clamp(previousRight+(this.rand()-.5)*34,278,356);
+    if(right-left<178){if(left>78)left=right-178;else right=left+178}
+    const nextLeft=Phaser.Math.Clamp(left+(this.rand()-.5)*38,34,112);
+    let nextRight=Phaser.Math.Clamp(right+(this.rand()-.5)*38,278,356);
+    if(nextRight-nextLeft<178)nextRight=nextLeft+178;
+    const wallType=this.rollWallType(Math.floor((650-nextY)/10));
     const hazards=[],souls=[];
-    const difficulty=Phaser.Math.Clamp(height/1800,0,1);
-    if(index>3&&this.rand()<.16+difficulty*.2){
-      hazards.push({type:'spike',side,x:x+width*(.25+this.rand()*.5),y:y-12});
+    const center=(left+right)/2;
+    if(index>3&&this.rand()<.12+difficulty*.2){
+      const side=this.rand()<.5?'left':'right';
+      hazards.push({type:'spike',side,x:side==='left'?left+28:right-28,y:y-rise*.45});
     }
-    if(index>7&&this.rand()<.07+difficulty*.14){
-      hazards.push({type:'saw',side,x:195+(this.rand()-.5)*100,y:y-rise*.45,phase:this.rand()*6.28});
+    if(index>7&&this.rand()<.08+difficulty*.12){
+      hazards.push({type:'saw',x:center+(this.rand()-.5)*Math.max(30,right-left-70),y:y-rise*.58,phase:this.rand()*6.28});
     }
-    if(index>12&&this.rand()<.04+difficulty*.07){
-      hazards.push({type:'laser',x:195,y:y-rise*.55,phase:this.rand()*6.28});
+    if(index>15&&this.rand()<.035+difficulty*.07){
+      hazards.push({type:'laser',x:center,y:y-rise*.5,phase:this.rand()*6.28});
     }
-    if(this.rand()<.82)souls.push({x:x+width/2,y:y-rise*.5,taken:false});
-    // Keep left/right bounds for existing hazard checks and camera helpers.
-    return{x,width,side,y,nextY,rise,left:x,right:x+width,wallType,hazards,souls};
+    if(this.rand()<.78)souls.push({x:center+(this.rand()-.5)*Math.min(90,right-left-70),y:y-rise*.5,taken:false});
+    return {y,nextY,left,right,nextLeft,nextRight,wallType,hazards,souls,index};
   }
   generateMore(){
-    while(this.lastGenerated>this.cameras.main.scrollY-1450){
+    while(this.lastGenerated>this.cameras.main.scrollY-1550){
       const prev=this.sections[this.sections.length-1];
-      const q=this.makeSection(this.lastGenerated,prev.left,prev.right,this.sections.length);
+      const q=this.makeSection(this.lastGenerated,prev.nextLeft,prev.nextRight,this.sections.length);
       this.sections.push(q);this.hazards.push(...q.hazards);this.souls.push(...q.souls);
       this.lastGenerated=q.nextY;
     }
@@ -318,22 +351,26 @@ class WallsMode extends Phaser.Scene {
     const leap=charge>.72?2:1;
     const targetIndex=Math.min(this.sections.length-1,from+leap);
     const target=this.sections[targetIndex];
-    const side=this.hero.side;
-    const targetSide=target.side;
-    const targetX=targetSide==='right'?target.right-17:target.left+17;
-    const targetY=target.y+18;
-    const duration=(leap===2?1.12:.72)+charge*.18;
+    const side=this.hero.side==='left'?'right':'left';
+    const targetX=side==='left'?target.left+15:target.right-15;
+    const targetY=target.y-18;
+    const duration=(leap===2?1.02:.78)+charge*.12;
     const dx=targetX-this.hero.x,dy=targetY-this.hero.y;
-    const gravity=1500;
-    this.hero.attached=false;this.hero.side=side;this.hero.targetSide=targetSide;
+    const gravity=1420;
+    this.hero.attached=false;this.hero.side=side;this.hero.targetSide=side;
     this.hero.targetSection=targetIndex;this.hero.jumpAge=0;this.hero.jumpDuration=duration;
     this.hero.targetX=targetX;this.hero.targetY=targetY;
-    this.hero.vx=dx/duration;this.hero.vy=(dy-.5*gravity*duration*duration)/duration;
+    this.hero.vx=dx/duration;
+    // A held jump adds vertical impulse; the trajectory still lands on the opposite wall.
+    this.hero.vy=(dy-.5*gravity*duration*duration)/duration-charge*115;
     this.jumpGravity=gravity;this.jumpCharge=charge;
     this.started=true;this.lavaY=this.lavaY===100000?this.hero.y+470:this.lavaY;
+    this.hero.rotation=side==='left'?-0.12:0.12;
+    this.tweens.add({targets:this.hero,scaleX:1.52,scaleY:1.18,duration:95,yoyo:true,ease:'Quad.easeOut'});
+    this.jumpBurst={x:this.hero.x,y:this.hero.y,life:.22};
     haptic('light');
   }
-  togglePause(){this.paused=!this.paused;this.pauseText.setVisible(this.paused);if(this.paused){this.pointerHeld=false;this.chargeFill.width=0}}
+    togglePause(){this.paused=!this.paused;this.pauseText.setVisible(this.paused);if(this.paused){this.pointerHeld=false;this.chargeFill.width=0}}
   update(time,delta){
     const dt=Math.min(Math.max(delta/1000,0),.033);
     if(this.dead)return;
@@ -348,8 +385,8 @@ class WallsMode extends Phaser.Scene {
     if(this.started){this.elapsed+=dt;this.lavaY-=dt*(12+this.score*.014)}
     if(this.hero.attached){
       const s=this.sections[this.hero.targetSection];
-      this.hero.x=this.hero.side==='left'?s.left+17:s.right-17;
-      this.hero.y=s.y+18;
+      this.hero.x=this.hero.side==='left'?s.left+15:s.right-15;
+      this.hero.y=s.y-18;
     }else{
       this.hero.vy+=this.jumpGravity*dt;
       this.hero.x+=this.hero.vx*dt;this.hero.y+=this.hero.vy*dt;this.hero.jumpAge+=dt;
@@ -365,6 +402,7 @@ class WallsMode extends Phaser.Scene {
     if(this.started&&this.hero.y>this.lavaY-30)this.endRun();
     this.drawHero();
     if(!this.hero.attached){this.trails.push({x:this.hero.x,y:this.hero.y,life:.34})}
+    if(this.jumpBurst){this.jumpBurst.life-=dt;if(this.jumpBurst.life<=0)this.jumpBurst=null;}
     this.trails=this.trails.filter(t=>t.life>0);for(const t of this.trails)t.life-=dt;
     this.generateMore();
     this.score=Math.max(this.score,Math.floor((650-this.hero.y)/10));
@@ -386,58 +424,48 @@ class WallsMode extends Phaser.Scene {
   }
   renderWorld(time,dt){
     const g=this.world;g.clear();
-    const top=this.cameras.main.scrollY-110,bottom=this.cameras.main.scrollY+920;
-    // A tall haunted shaft with alternating ledges, inspired by the reference game's vertical climb.
-    g.fillStyle(0x0b1532,.96);g.fillRect(0,top,390,bottom-top);
-    // Two distinct climbable walls: crystalline ice on the left, sticky violet moss on the right.
-    g.fillGradientStyle(0x254d79,0x15284e,0x101b3b,0x182043,1);g.fillRect(0,top,27,bottom-top);
-    g.fillGradientStyle(0x38265f,0x241d4d,0x171b3c,0x201b43,1);g.fillRect(363,top,27,bottom-top);
-    g.fillStyle(0x9beaff,.72);g.fillRect(24,top,3,bottom-top);
-    g.fillStyle(0xb875ff,.48);g.fillRect(363,top,3,bottom-top);
-    for(let y=Math.floor(top/76)*76;y<bottom;y+=76){
-      // Ice facets and frost glints.
-      g.fillStyle(0x8cecff,.35);g.fillTriangle(3,y+8,15,y+25,3,y+42);
-      g.fillStyle(0x4ab9e8,.26);g.fillTriangle(15,y+25,24,y+10,24,y+43);
-      g.lineStyle(1,0xb9f4ff,.26);g.lineBetween(5,y+52,20,y+65);
-      // Purple moss patches cling to the opposite wall.
-      g.fillStyle(0x8b55bd,.55);g.fillRoundedRect(366,y+10,17,28,8);
-      g.fillStyle(0xb56bdd,.34);g.fillCircle(371,y+42,5);g.fillCircle(380,y+48,4);
-      g.fillStyle(0x5cf4ff,.18);g.fillCircle(34,y+33,2);
-      g.fillStyle(0xd49aff,.24);g.fillCircle(356,y+60,2);
-    }
-    for(let y=Math.floor(top/90)*90;y<bottom;y+=90){
-      g.lineStyle(1,0x53719f,.12);g.lineBetween(28,y,362,y);
-      g.fillStyle(0x1b2b50,.55);g.fillRect(31,y+14,8,24);g.fillRect(351,y+49,8,21);
-    }
+    const top=this.cameras.main.scrollY-150,bottom=this.cameras.main.scrollY+950;
+    g.fillStyle(0x0b1532,.98);g.fillRect(0,top,390,bottom-top);
+    // Draw the winding corridor as continuous left/right masonry walls.
     for(let i=0;i<this.sections.length;i++){
-      const q=this.sections[i];if(q.y>bottom||q.y<top)continue;
-      const leftSide=i%2===0;
-      const ledgeY=q.y+34;
-      const ledgeX=leftSide?24: q.right-52;
-      const ledgeW=leftSide?Math.min(100,q.left+38):Math.min(100,390-ledgeX-24);
-      const base=q.wallType==='ice'?0x245d7b:q.wallType==='moss'?0x315d43:0x26345d;
-      const edge=q.wallType==='ice'?0x65dfff:q.wallType==='moss'?0x8be27c:0x7188bd;
-      g.fillStyle(base,1);g.fillRoundedRect(ledgeX,ledgeY,ledgeW,13,3);
-      g.fillStyle(edge,1);g.fillRect(ledgeX,ledgeY,ledgeW,3);
-      g.fillStyle(0x071329,1);g.fillRect(ledgeX+4,ledgeY+9,ledgeW-8,5);
-      g.fillStyle(0x8befff,.45);g.fillRect(ledgeX+8,ledgeY+4,Math.max(8,ledgeW-16),1);
-      // Tower masonry and small cyan runes.
-      g.fillStyle(0x1b2b50,.95);
-      if(leftSide)g.fillRect(24,ledgeY+13,ledgeW+3,22);else g.fillRect(ledgeX-3,ledgeY+13,390-ledgeX-21,22);
-      g.fillStyle(0x5cf4ff,.22);g.fillCircle(leftSide?ledgeX+ledgeW-12:ledgeX+12,ledgeY-5,3);
+      const q=this.sections[i],ny=q.nextY;
+      if(ny>bottom||q.y<top)continue;
+      const nl=q.nextLeft,nr=q.nextRight;
+      const leftPts=[new Phaser.Geom.Point(0,q.y),new Phaser.Geom.Point(q.left,q.y),new Phaser.Geom.Point(nl,ny),new Phaser.Geom.Point(0,ny)];
+      const rightPts=[new Phaser.Geom.Point(q.right,q.y),new Phaser.Geom.Point(390,q.y),new Phaser.Geom.Point(390,ny),new Phaser.Geom.Point(nr,ny)];
+      const ice=q.wallType==='ice',moss=q.wallType==='moss';
+      g.fillStyle(ice?0x1e4168:moss?0x29234e:0x172747,1);g.fillPoints(leftPts,true);
+      g.fillStyle(ice?0x252044:moss?0x3c285f:0x20203f,1);g.fillPoints(rightPts,true);
+      g.lineStyle(3,ice?0x6adfff:moss?0x9b69cf:0x50658f,.78);
+      g.beginPath();g.moveTo(q.left,q.y);g.lineTo(nl,ny);g.strokePath();
+      g.lineStyle(3,moss?0xc17aff:0x8a9fc8,.62);
+      g.beginPath();g.moveTo(q.right,q.y);g.lineTo(nr,ny);g.strokePath();
+      // Repeating masonry seams and luminous mineral veins.
+      for(let k=1;k<5;k++){
+        const f=k/5,yy=q.y+(ny-q.y)*f;
+        const lx=q.left+(nl-q.left)*f,rx=q.right+(nr-q.right)*f;
+        g.lineStyle(1,0x9ac5ed,.12);g.lineBetween(0,yy,Math.max(0,lx-4),yy+((k%2)*5));
+        g.lineBetween(Math.min(390,rx+4),yy,390,yy-((k%2)*5));
+        g.fillStyle(ice?0x65dfff:moss?0xb87bea:0x7d9bc9,.24);
+        g.fillCircle(lx-7,yy+12,1.5);g.fillCircle(rx+7,yy-9,1.5);
+      }
+      // Wall-jump grip marks and occasional ledge-like stone ribs, integrated into the walls.
+      g.fillStyle(0x9cefff,.22);g.fillRoundedRect(q.left-5,q.y-24,7,30,3);
+      g.fillStyle(0xc08aff,.2);g.fillRoundedRect(q.right-2,q.y-4,7,30,3);
       for(const h of q.hazards){
         if(h.type==='laser'){
           const hy=h.y+Math.sin(time/260+h.phase)*5;
-          g.lineStyle(7,0xff4fd8,.12);g.lineBetween(55,hy,335,hy);
-          g.lineStyle(2,0xff79e6,.9);g.lineBetween(55,hy,335,hy);
+          g.lineStyle(8,0xff4fd8,.12);g.lineBetween(q.left+12,hy,q.right-12,hy);
+          g.lineStyle(2,0xff79e6,.9);g.lineBetween(q.left+12,hy,q.right-12,hy);
         }else if(h.type==='saw'){
-          const hx=h.x+Math.sin(time/300+h.phase)*7;
-          g.fillStyle(0x8296b8,1);g.fillCircle(hx,h.y,14);g.lineStyle(2,0xe3f2ff,1);g.strokeCircle(hx,h.y,11);
-          for(let a=0;a<8;a++){const ang=a*Math.PI/4+time/180;g.lineBetween(hx+Math.cos(ang)*8,h.y+Math.sin(ang)*8,hx+Math.cos(ang)*18,h.y+Math.sin(ang)*18)}
+          const hx=h.x+Math.sin(time/300+h.phase)*9;
+          g.fillStyle(0x8296b8,1);g.fillCircle(hx,h.y,13);g.lineStyle(2,0xe3f2ff,1);g.strokeCircle(hx,h.y,11);
+          for(let a=0;a<8;a++){const ang=a*Math.PI/4+time/150;g.lineBetween(hx+Math.cos(ang)*8,h.y+Math.sin(ang)*8,hx+Math.cos(ang)*17,h.y+Math.sin(ang)*17)}
           g.fillStyle(0x273b5d,1);g.fillCircle(hx,h.y,4);
         }else{
-          const dir=h.side==='left'?1:-1;g.fillStyle(0xff718c,1);
-          for(let k=0;k<3;k++){const x=h.x+dir*k*9;g.fillTriangle(x-6,h.y+8,x,h.y-12,x+6,h.y+8)}
+          g.fillStyle(0xff718c,1);
+          const sx=h.side==='left'?q.left+15:q.right-15;
+          for(let k=0;k<3;k++)g.fillTriangle(sx-6+k*7,h.y+8,sx+k*7,h.y-11,sx+6+k*7,h.y+8);
         }
       }
     }
@@ -446,14 +474,19 @@ class WallsMode extends Phaser.Scene {
       g.fillStyle(0x25dfff,.14);g.fillCircle(q.x,y,16);g.fillStyle(0xaaffff,1);g.fillEllipse(q.x,y,10,13);
       g.fillStyle(0x10385a,1);g.fillCircle(q.x-2,y-1,1);g.fillCircle(q.x+2,y-1,1);
     }
-    // Faint wandering ghost climbers add depth without interfering with collisions.
+    // Parallax spirits and atmospheric motes.
     for(let i=0;i<7;i++){
       const gy=top+((i*173+time*.018)%(bottom-top));
-      const gx=i%2===0?48+Math.sin(time/900+i)*9:342+Math.sin(time/1100+i)*8;
+      const gx=i%2===0?42+Math.sin(time/900+i)*9:348+Math.sin(time/1100+i)*8;
       g.fillStyle(0x8feaff,.10);g.fillEllipse(gx,gy,17,24);
       g.fillStyle(0xc9faff,.24);g.fillCircle(gx-4,gy-3,1.5);g.fillCircle(gx+4,gy-3,1.5);
     }
     for(const t of this.trails){g.fillStyle(0x55f5ff,Math.max(0,t.life/.34)*.28);g.fillCircle(t.x,t.y,6)}
+    if(this.jumpBurst){
+      const r=18+(1-this.jumpBurst.life/.22)*28;
+      g.lineStyle(2,0x7cf7ff,this.jumpBurst.life/.22);
+      g.strokeCircle(this.jumpBurst.x,this.jumpBurst.y,r);
+    }
     if(this.started){
       const y=this.lavaY;g.fillGradientStyle(0x37eaff,0x37eaff,0x263bff,0x263bff,1);
       g.beginPath();g.moveTo(0,y);
@@ -466,14 +499,16 @@ class WallsMode extends Phaser.Scene {
     }
     if(this.firstRunHints){
       if(!this.hintLabels)this.hintLabels=[
-        this.add.text(0,0,'TAP · JUMP TO THE NEXT LEDGE',{fontSize:'10px',color:'#b8faff',backgroundColor:'#09213b',padding:{x:5,y:3}}).setDepth(3),
-        this.add.text(0,0,'HOLD · HIGHER JUMP',{fontSize:'10px',color:'#e4caff',backgroundColor:'#24143d',padding:{x:5,y:3}}).setDepth(3)
+        this.add.text(0,0,'TAP · KICK TO THE OPPOSITE WALL',{fontSize:'10px',color:'#b8faff',backgroundColor:'#09213b',padding:{x:5,y:3}}).setDepth(3),
+        this.add.text(0,0,'HOLD · LONGER, HIGHER WALL KICK',{fontSize:'10px',color:'#e4caff',backgroundColor:'#24143d',padding:{x:5,y:3}}).setDepth(3)
       ];
-      this.hintLabels[0].setPosition(120,this.sections[1].y-58).setVisible(this.sections[1].y>top&&this.sections[1].y<bottom);
-      this.hintLabels[1].setPosition(140,this.sections[2].y-58).setVisible(this.sections[2].y>top&&this.sections[2].y<bottom);
+      const a=this.sections[Math.min(this.sections.length-1,this.hero.targetSection+1)];
+      const b=this.sections[Math.min(this.sections.length-1,this.hero.targetSection+2)];
+      this.hintLabels[0].setPosition(95,a.y-62).setVisible(a.y>top&&a.y<bottom);
+      this.hintLabels[1].setPosition(105,b.y-62).setVisible(b.y>top&&b.y<bottom);
     }
   }
-  endRun(){
+    endRun(){
     if(this.dead)return;this.dead=true;haptic('heavy');
     save.souls+=this.earned;save.best.walls=Math.max(save.best.walls,this.score);save.tutorialSeen=true;
     Storage.set(save);lastRun={score:this.score,earned:this.earned};
