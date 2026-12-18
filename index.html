@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080d27">
+<title>Ghost Tower</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080d27;--panel:#111a3b;--cyan:#5cf4ff;--purple:#b45cff;--orange:#ff713d}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+body{display:flex;justify-content:center;align-items:stretch}
+#app{position:relative;width:100%;height:100dvh;max-width:560px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#172b59 0%,#080d27 62%);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#game{position:absolute;inset:0}
+#overlay{position:absolute;inset:0;pointer-events:none;color:#effaff}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:26px 22px;pointer-events:auto;background:linear-gradient(180deg,rgba(7,12,35,.48),rgba(7,12,35,.82));text-align:center}
+.hidden{display:none!important}.logo{font-size:clamp(38px,11vw,62px);font-weight:950;letter-spacing:-2px;line-height:.95;color:#f5fbff;text-shadow:0 0 18px #42cfff,0 5px 0 #263b78}.sub{color:#a7c7e7;margin:12px 0 22px;font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.souls{border:1px solid #4eeeff80;background:#0d2144dd;padding:10px 18px;border-radius:22px;color:#7df8ff;font-weight:800;margin-bottom:18px;box-shadow:0 0 24px #18bde333}
+.modes{width:min(100%,390px);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mode{border:1px solid #5aeaff66;border-radius:18px;padding:17px 12px;background:linear-gradient(145deg,#172e58ee,#111431ee);color:#fff;text-align:left;min-height:90px;box-shadow:inset 0 1px #ffffff18;cursor:pointer}
+.mode strong{display:block;font-size:17px}.mode small{display:block;color:#a6c4df;margin-top:5px;font-size:11px}.mode:active,.primary:active{transform:scale(.97)}
+.daily{width:min(100%,390px);margin:14px 0 0;padding:13px;border-radius:14px;background:#30214eaa;border:1px solid #b45cff66;color:#eadbff;font-size:12px}
+.primary,.secondary{border:0;border-radius:16px;padding:14px 25px;font-weight:850;font-size:15px;cursor:pointer;color:#061529;background:linear-gradient(100deg,#67f5ff,#a6f7ff);box-shadow:0 6px 24px #36dff044}
+.secondary{background:#242d55;color:#d9eaff;border:1px solid #647da8;margin-top:10px;box-shadow:none}
+.resultTitle{font-size:34px;font-weight:900;margin-bottom:6px}.resultStats{color:#c3d9f4;line-height:2;margin:16px 0 22px}
+#toast{position:absolute;top:calc(env(safe-area-inset-top) + 60px);left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:20px;background:#12274ddd;border:1px solid #5cf4ff88;color:#a7fbff;font-weight:800;font-size:13px;opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none}
+#hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:0;right:0;text-align:center;color:#8da9c9;font-size:11px;pointer-events:none}
+@media(min-aspect-ratio:3/4){#app{max-width:430px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="game"></div>
+  <div id="overlay">
+    <section id="menu" class="panel">
+      <div class="logo">GHOST<br>TOWER</div><div class="sub" id="greeting">CLIMB IF YOU DARE</div>
+      <div class="souls">✦ <span id="soulsCount">0</span> SOULS</div>
+      <div class="modes">
+        <button class="mode" data-mode="walls"><strong>🧗 Wall Kick</strong><small>Jump between the walls</small></button>
+        <button class="mode" data-mode="climb"><strong>👻 Endless Climb</strong><small>Coming in the next update</small></button>
+        <button class="mode" data-mode="draw"><strong>✍️ Spirit Draw</strong><small>Coming in the next update</small></button>
+        <button class="mode" data-mode="chess"><strong>♟ Ghost Chess</strong><small>Coming in the next update</small></button>
+      </div>
+      <div class="daily">🌙 DAILY TOWER · <b id="dailySeed">TODAY</b><br>Everyone climbs the same seeded tower.</div>
+    </section>
+    <section id="result" class="panel hidden">
+      <div class="resultTitle">RUN ENDED</div><div class="sub">THE TOWER CLAIMS ANOTHER</div>
+      <div class="resultStats">Height: <b id="finalScore">0</b> m<br>Souls earned: <b id="earned">0</b> ✦<br>Best height: <b id="bestScore">0</b> m</div>
+      <button id="retry" class="primary">↻ RETRY</button>
+      <button id="share" class="secondary">♧ CHALLENGE A FRIEND</button>
+      <button id="home" class="secondary">BACK TO TOWER</button>
+    </section>
+    <div id="toast"></div><div id="hint" class="hidden">TAP ANYWHERE TO WALL-JUMP · AVOID THE HAZARDS</div>
+  </div>
+</div>
+<script>
+'use strict';
+
+/* ============================== CONFIG ============================== */
+const Config = {
+  width: 390, height: 780, gravity: 1600, jumpX: 420, jumpY: -650,
+  wallLeft: 26, wallRight: 364, heroRadius: 15,
+  colors: { bg:0x080d27, wall:0x18254b, cyan:0x5cf4ff, purple:0xb45cff, orange:0xff713d, white:0xf2fbff },
+  // Replace these generated primitives with PNGs later; keep keys centralized.
+  textures: { hero:'hero_placeholder', soul:'soul_placeholder', spike:'spike_placeholder', saw:'saw_placeholder', platform:'platform_placeholder', ghost:'ghost_placeholder' },
+  friends: [{name:'Max',height:420},{name:'Luna',height:760},{name:'Rex',height:1120}],
+  shareUrl: 'https://t.me/share/url'
+};
+
+/* ============================== STORAGE ============================== */
+class Storage {
+  static defaults(){ return {souls:0,best:{walls:0,climb:0,draw:0,chess:0},skins:['default']}; }
+  static async get(){
+    const fallback=()=>{try{return {...Storage.defaults(),...JSON.parse(localStorage.getItem('ghostTowerSave')||'{}')}}catch(e){return Storage.defaults()}};
+    const tg=window.Telegram?.WebApp;
+    if(tg?.CloudStorage?.getItem){
+      return await new Promise(resolve=>tg.CloudStorage.getItem('ghostTowerSave',(err,val)=>{
+        if(!err&&val){try{resolve({...Storage.defaults(),...JSON.parse(val)})}catch(e){resolve(fallback())}}else resolve(fallback());
+      }));
+    }
+    return fallback();
+  }
+  static async set(data){
+    try{localStorage.setItem('ghostTowerSave',JSON.stringify(data))}catch(e){}
+    const tg=window.Telegram?.WebApp;
+    if(tg?.CloudStorage?.setItem) tg.CloudStorage.setItem('ghostTowerSave',JSON.stringify(data),()=>{});
+  }
+}
+
+/* ============================== APP / TELEGRAM ============================== */
+const tg = window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor?.('#080d27');tg.setBackgroundColor?.('#080d27')}catch(e){}}
+const todaySeed = Number(new Date().toISOString().slice(0,10).replaceAll('-',''));
+function seeded(seed){let s=seed>>>0;return ()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
+const ui = {
+  menu:document.querySelector('#menu'),result:document.querySelector('#result'),hint:document.querySelector('#hint'),toast:document.querySelector('#toast'),
+  souls:document.querySelector('#soulsCount'),greeting:document.querySelector('#greeting'),daily:document.querySelector('#dailySeed')
+};
+let save=Storage.defaults(),lastRun={score:0,earned:0},game;
+function showToast(msg){ui.toast.textContent=msg;ui.toast.style.opacity='1';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>ui.toast.style.opacity='0',1600)}
+function haptic(type='impact'){try{tg?.HapticFeedback?.impactOccurred(type)}catch(e){}}
+function refreshMenu(){ui.souls.textContent=save.souls;ui.daily.textContent=todaySeed.toString();}
+
+/* ============================== PHASER SCENES ============================== */
+class Boot extends Phaser.Scene {
+  constructor(){super('Boot')}
+  create(){
+    this.scene.start('Menu');
+  }
+}
+class Menu extends Phaser.Scene {
+  constructor(){super('Menu')}
+  create(){
+    this.scene.stop('Result');
+    this.cameras.main.setBackgroundColor(Config.colors.bg);
+    // Decorative moon and distant tower, drawn in code so no image assets are needed.
+    const g=this.add.graphics();
+    g.fillStyle(0x9bdcff,.10);g.fillCircle(195,130,86);
+    g.fillStyle(0xd8f4ff,.92);g.fillCircle(195,130,45);
+    g.fillStyle(0x172b59,1);g.fillRect(174,100,42,76);g.fillRect(184,78,22,24);
+    for(let i=0;i<14;i++){g.fillStyle(0x77dfff,.22);g.fillCircle((i*71)%390,(i*113)%780,1.5)}
+    this.add.text(195,650,'✦  THE TOWER IS WAITING  ✦',{fontFamily:'Arial',fontSize:'12px',color:'#79dff5',letterSpacing:2}).setOrigin(.5);
+  }
+}
+class WallsMode extends Phaser.Scene {
+  constructor(){super('WallsMode')}
+  init(data){this.seed=data?.seed||todaySeed;this.levelRng=seeded(this.seed);this.started=false;this.dead=false;this.score=0;this.earned=0;this.maxHeight=0;this.worldTop=0;this.lastGenerated=-120;this.side=0;this.jumpLock=0;this.lastFriend=0}
+  create(){
+    this.scene.stop('Result');
+    this.scene.stop('Menu');
+    this.cameras.main.setBackgroundColor(0x090f2b);
+    this.physics.world.setBounds(0,-100000,390,101000);
+    this.bg=this.add.graphics();this.drawBackground();
+    this.worldGraphics=this.add.graphics().setDepth(1);
+    this.platforms=[];this.hazards=[];this.souls=[];this.particles=[];this.passedFriends=new Set();
+    this.hero=this.add.container(0,0);
+    const cloak=this.add.graphics();cloak.fillStyle(0x151b3d,1);cloak.fillRoundedRect(-13,-16,26,34,10);cloak.fillStyle(0x030817,1);cloak.fillCircle(0,-4,9);cloak.fillStyle(0xeaffff,1);cloak.fillCircle(-4,-5,2.3);cloak.fillCircle(4,-5,2.3);cloak.lineStyle(4,0x42dfff,1);cloak.beginPath();cloak.moveTo(-9,8);cloak.lineTo(3,13);cloak.lineTo(15,5);cloak.strokePath();
+    this.hero.add(cloak);this.hero.x=Config.wallLeft+14;this.hero.y=560;
+    this.hero.vx=0;this.hero.vy=0;this.hero.side=0;this.hero.cling=true;
+    this.add.text(14,14,'GHOST TOWER',{fontSize:'12px',fontStyle:'bold',color:'#9cefff'}).setScrollFactor(0);
+    this.hud=this.add.text(14,34,'0 m   ✦ 0',{fontSize:'16px',fontStyle:'bold',color:'#ffffff'}).setScrollFactor(0);
+    this.add.text(376,18,'Ⅱ',{fontSize:'22px',color:'#b8d8ff'}).setOrigin(1,0).setScrollFactor(0).setInteractive().on('pointerdown',()=>this.togglePause());
+    this.pauseText=this.add.text(195,390,'PAUSED',{fontSize:'30px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#111a3b',padding:{x:18,y:10}}).setOrigin(.5).setScrollFactor(0).setVisible(false);
+    this.generateInitial();
+    this.input.on('pointerdown',p=>{if(p.y<48&&p.x>320)return;if(this.paused){this.togglePause();return}this.wallJump()});
+    this.keyJump=this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.cameras.main.startFollow(this.hero,false,0,0.12,0,180);
+    this.cameras.main.setFollowOffset(0,150);
+    this.startTime=0;this.elapsed=0;this.lavaY=700;
+    ui.menu.classList.add('hidden');ui.result.classList.add('hidden');ui.hint.classList.remove('hidden');
+    this.events.once('shutdown',()=>ui.hint.classList.add('hidden'));
+  }
+  drawBackground(){
+    const g=this.bg;g.clear();
+    for(let y=-1000;y<1800;y+=90){g.lineStyle(1,0x29406d,.18);g.lineBetween(0,y,390,y+30)}
+    g.fillStyle(0x1a2a51,.9);g.fillRect(0,0,Config.wallLeft,780);g.fillRect(Config.wallRight,0,26,780);
+    for(let y=0;y<780;y+=44){g.lineStyle(1,0x5cf4ff,.12);g.lineBetween(0,y,26,y);g.lineBetween(364,y,390,y)}
+  }
+  generateInitial(){for(let y=650;y>-950;y-=125)this.generateAt(y)}
+  generateAt(y){
+    const r=this.levelRng(),center=195+(this.levelRng()-.5)*95;
+    const type=r<.17?'ice':r<.32?'moss':r<.43?'crumble':'normal';
+    const platform={x:center,y,w:70+this.levelRng()*32,type,active:true};this.platforms.push(platform);
+    const generatedHeight=Math.max(0,(560-y)/10);
+    const hazardChance=Math.min(.7,.22+generatedHeight/3500);
+    if(this.levelRng()<hazardChance)this.hazards.push({x:this.levelRng()<.5?48:342,y:y-55,type:this.levelRng()<.34?'spike':this.levelRng()<.5?'saw':'laser',phase:this.levelRng()*6});
+    if(this.levelRng()<.58)this.souls.push({x:center+(this.levelRng()-.5)*110,y:y-35,taken:false});
+    this.lastGenerated=y;
+  }
+  rollWallType(){
+    const height=Math.max(0,Math.floor((560-this.hero.y)/10));
+    const segment=Math.floor(height/90)%6;
+    if(segment===2||segment===5)return 'ice';
+    if(segment===4)return 'moss';
+    return 'normal';
+  }
+  wallJump(){
+    if(this.dead||this.paused)return;
+    const now=this.time.now;if(now<this.jumpLock)return;
+    if(!this.started){this.started=true;this.startTime=now}
+    if(this.hero.cling){
+      this.hero.cling=false;this.hero.side=1-this.hero.side;
+      this.hero.vx=this.hero.side===0?-Config.jumpX:Config.jumpX;
+      this.hero.vy=Config.jumpY;this.jumpLock=now+(this.wallType==='moss'?420:120);
+      this.spawnBurst(this.hero.x,this.hero.y);haptic('light');
+    }else{
+      // Air control: tap reverses horizontal direction without granting a second jump.
+      this.hero.vx=this.hero.side===0?-Config.jumpX*.72:Config.jumpX*.72;this.jumpLock=now+180;
+    }
+  }
+  spawnBurst(x,y){for(let i=0;i<9;i++)this.particles.push({x,y,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*190,life:.45})}
+  togglePause(){this.paused=!this.paused;this.pauseText.setVisible(this.paused)}
+  update(time,delta){
+    if(this.dead||this.paused)return;
+    const dt=Math.min(delta/1000,.033);
+    if(this.started)this.elapsed+=dt;
+    const ramp=1+Math.min(1.3,this.elapsed/65);
+    this.hero.vy+=Config.gravity*dt;
+    this.hero.x+=this.hero.vx*dt;this.hero.y+=this.hero.vy*dt;
+    if(this.hero.x<Config.wallLeft+15){this.hero.x=Config.wallLeft+15;this.hero.side=0;this.hero.cling=true;this.hero.vx=0;this.hero.vy=Math.max(0,this.hero.vy*.35);this.wallType=this.rollWallType()}
+    if(this.hero.x>Config.wallRight-15){this.hero.x=Config.wallRight-15;this.hero.side=1;this.hero.cling=true;this.hero.vx=0;this.hero.vy=Math.max(0,this.hero.vy*.35);this.wallType=this.rollWallType()}
+    if(this.hero.cling&&this.hero.side===0)this.hero.x=Config.wallLeft+15;
+    if(this.hero.cling&&this.hero.side===1)this.hero.x=Config.wallRight-15;
+    // Ice walls reduce grip; moss delays the next kick.
+    if(this.hero.cling){this.hero.y+=dt*(this.wallType==='ice'?115: this.wallType==='moss'?18:35);this.hero.vy=0}
+    // Soft platform collisions while rising/falling.
+    for(const p of this.platforms){
+      if(!p.active)continue;
+      if(Math.abs(this.hero.y-p.y)<15&&Math.abs(this.hero.x-p.x)<p.w/2+12&&this.hero.vy>0){
+        this.hero.y=p.y-16;this.hero.vy=-330;this.hero.cling=false;
+        if(p.type==='crumble'){p.active=false;this.spawnBurst(p.x,p.y)}
+        this.spawnBurst(this.hero.x,this.hero.y);
+      }
+    }
+    this.hero.x=Phaser.Math.Clamp(this.hero.x,Config.wallLeft+14,Config.wallRight-14);
+    const cameraTop=this.cameras.main.scrollY;
+    while(this.lastGenerated>cameraTop-1050)this.generateAt(this.lastGenerated-125);
+    this.maxHeight=Math.max(this.maxHeight,Math.floor((560-this.hero.y)/10));
+    this.score=Math.max(0,this.maxHeight);
+    for(const f of Config.friends){if(this.score>=f.height&&!this.passedFriends.has(f.name)){this.passedFriends.add(f.name);showToast(`You passed ${f.name}!`);haptic('medium')}}
+    // Souls
+    for(const s of this.souls){if(!s.taken&&Phaser.Math.Distance.Between(this.hero.x,this.hero.y,s.x,s.y)<28){s.taken=true;this.earned++;haptic('selection')}}
+    this.souls=this.souls.filter(s=>!s.taken&&s.y<this.cameras.main.scrollY+1000);
+    this.hazards=this.hazards.filter(h=>h.y<this.cameras.main.scrollY+1000);
+    for(const h of this.hazards){
+      const hx=h.type==='saw'?h.x+Math.sin(time/360+h.phase)*13:h.x;
+      if(h.type==='laser'){if(Math.abs(this.hero.y-h.y)<9&&Math.abs(this.hero.x-h.x)<75)this.endRun()}else if(Phaser.Math.Distance.Between(this.hero.x,this.hero.y,hx,h.y)<23)this.endRun();
+    }
+    // Lava follows below, accelerating gently; a slow player is overtaken.
+    if(this.started){
+      this.lavaY=Math.min(this.lavaY,this.hero.y+450);
+      this.lavaY-=dt*(12+this.score*.012)*ramp;
+      if(this.hero.y>this.lavaY-30||this.hero.y>this.cameras.main.scrollY+850)this.endRun();
+    }
+    // Friend ghost markers are anchored at their best heights in the same tower.
+    for(const f of Config.friends){const fy=560-f.height*10;const sy=fy-this.cameras.main.scrollY;if(sy>-30&&sy<800){this.addFriendMarker(f,sy)}}
+    this.hud.setText(`${this.score} m   ✦ ${this.earned}`);
+    this.hero.rotation=this.hero.cling?0:Phaser.Math.Clamp(this.hero.vx/1000,-.25,.25);
+    this.renderWorld(time);
+    if(this.keyJump&&Phaser.Input.Keyboard.JustDown(this.keyJump))this.wallJump();
+    if(this.elapsed>90)this.endRun();
+  }
+  addFriendMarker(f,sy){
+    if(!this.friendLabels)this.friendLabels={};
+    if(!this.friendLabels[f.name])this.friendLabels[f.name]=this.add.text(195,sy,`👻 ${f.name} · ${f.height}m`,{fontSize:'10px',color:'#82eaff',backgroundColor:'#0b214b88'}).setOrigin(.5).setAlpha(.28).setDepth(2).setScrollFactor(0);
+    else this.friendLabels[f.name].setY(sy);
+  }
+  renderWorld(time){
+    const g=this.worldGraphics;
+    g.clear();
+    // Tower wall details
+    g.fillStyle(0x15244a,.96);g.fillRect(0,this.cameras.main.scrollY-100,26,1000);g.fillRect(364,this.cameras.main.scrollY-100,26,1000);
+    for(let y=Math.floor(this.cameras.main.scrollY/70)*70;y<this.cameras.main.scrollY+850;y+=70){
+      g.lineStyle(2,0x536d9c,.18);g.lineBetween(0,y,26,y);g.lineBetween(364,y,390,y);
+    }
+    for(const p of this.platforms){if(!p.active)continue;g.fillStyle(p.type==='ice'?0x45eaff:p.type==='moss'?0x8739b9:0x263b67,1);g.fillRoundedRect(p.x-p.w/2,p.y-7,p.w,14,5);g.lineStyle(2,p.type==='ice'?0x9af8ff:p.type==='moss'?0xd17aff:0x6f91c5,.8);g.strokeRoundedRect(p.x-p.w/2,p.y-7,p.w,14,5)}
+    for(const s of this.souls){g.fillStyle(0x5cf4ff,.25);g.fillCircle(s.x,s.y,13);g.fillStyle(0x9effff,1);g.fillCircle(s.x,s.y,5);g.fillCircle(s.x-3,s.y-4,2)}
+    for(const h of this.hazards){if(h.type==='laser'){g.lineStyle(5,0xff4fd8,.22);g.lineBetween(h.x-75,h.y,h.x+75,h.y);g.lineStyle(2,0xff8be8,.95);g.lineBetween(h.x-75,h.y,h.x+75,h.y)}else if(h.type==='saw'){ const x=h.x+Math.sin(time/360+h.phase)*13;g.fillStyle(0xa6b8d8,1);g.fillCircle(x,h.y,14);g.lineStyle(4,0x4e5e86,1);g.strokeCircle(x,h.y,14);for(let a=0;a<8;a++){const an=a*Math.PI/4+time/500;g.lineBetween(x+Math.cos(an)*12,h.y+Math.sin(an)*12,x+Math.cos(an)*21,h.y+Math.sin(an)*21)}}else{g.fillStyle(0xff718c,1);g.fillTriangle(h.x-13,h.y+10,h.x,h.y-14,h.x+13,h.y+10)}}
+    // Lava glow, positioned in world coordinates relative to camera.
+    const ly=this.lavaY;g.fillStyle(0xff572f,.85);g.fillRect(26,ly,338,28);g.fillStyle(0xffb54d,.45);g.fillRect(26,ly,338,7);
+    this.particles=this.particles.filter(p=>p.life>0);for(const p of this.particles){p.life-=.025;p.x+=p.vx*.016;p.y+=p.vy*.016;g.fillStyle(0x6df7ff,p.life*2);g.fillCircle(p.x,p.y,2.5)}
+  }
+  endRun(){
+    if(this.dead)return;this.dead=true;haptic('heavy');this.cameras.main.shake(260,.012);
+    const score=this.score,earned=this.earned;
+    save.souls+=earned;save.best.walls=Math.max(save.best.walls,score);Storage.set(save);
+    lastRun={score,earned};this.time.delayedCall(350,()=>{this.scene.start('Result',{...lastRun,best:save.best.walls})});
+  }
+}
+
+/* ============================== OTHER MODE STUBS ============================== */
+class ClimbMode extends Phaser.Scene {constructor(){super('ClimbMode')}create(){this.scene.start('ModeStub',{name:'ENDLESS CLIMB'})}}
+class DrawMode extends Phaser.Scene {constructor(){super('DrawMode')}create(){this.scene.start('ModeStub',{name:'SPIRIT DRAW'})}}
+class ChessMode extends Phaser.Scene {constructor(){super('ChessMode')}create(){this.scene.start('ModeStub',{name:'GHOST CHESS'})}}
+class ModeStub extends Phaser.Scene {
+  constructor(){super('ModeStub')}
+  init(d){this.name=d.name}
+  create(){
+    this.add.rectangle(195,390,390,780,0x090f2b);this.add.text(195,290,'COMING SOON',{fontSize:'22px',fontStyle:'bold',color:'#78efff'}).setOrigin(.5);
+    this.add.text(195,350,this.name,{fontSize:'18px',color:'#ffffff'}).setOrigin(.5);
+    this.add.text(195,420,'This mode will arrive in a future update.',{fontSize:'12px',color:'#9db6d5'}).setOrigin(.5);
+    this.add.text(195,520,'← BACK',{fontSize:'16px',color:'#8ff7ff'}).setOrigin(.5).setInteractive().on('pointerdown',()=>{this.scene.start('Menu');ui.menu.classList.remove('hidden')});
+  }
+}
+class Result extends Phaser.Scene {
+  constructor(){super('Result')}
+  init(data){this.dataRun=data}
+  create(){
+    ui.result.classList.remove('hidden');ui.menu.classList.add('hidden');
+    document.querySelector('#finalScore').textContent=this.dataRun.score;
+    document.querySelector('#earned').textContent=this.dataRun.earned;
+    document.querySelector('#bestScore').textContent=this.dataRun.best;
+    ui.souls.textContent=save.souls;
+    this.add.rectangle(195,390,390,780,0x090f2b,.96);
+    this.add.text(195,170,'THE TOWER CLAIMS ANOTHER',{fontSize:'14px',color:'#8defff'}).setOrigin(.5);
+    this.add.text(195,260,`${this.dataRun.score} m`,{fontSize:'58px',fontStyle:'bold',color:'#ffffff'}).setOrigin(.5);
+    this.add.text(195,320,`✦ +${this.dataRun.earned} SOULS`,{fontSize:'18px',color:'#73f5ff'}).setOrigin(.5);
+  }
+}
+
+/* ============================== BOOTSTRAP / UI EVENTS ============================== */
+(async function startApp(){
+  save=await Storage.get();
+  ui.souls.textContent=save.souls;
+  const first=tg?.initDataUnsafe?.user?.first_name;
+  ui.greeting.textContent=first?`WELCOME BACK, ${first.toUpperCase()}`:'CLIMB IF YOU DARE';
+  ui.daily.textContent=todaySeed.toString();
+  game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:390,height:780,backgroundColor:'#080d27',transparent:false,
+    scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{debug:false}},
+    render:{antialias:true,pixelArt:false,roundPixels:true},scene:[Boot,Menu,WallsMode,ClimbMode,DrawMode,ChessMode,ModeStub,Result]});
+  document.querySelectorAll('.mode').forEach(btn=>btn.addEventListener('click',()=>{
+    const mode=btn.dataset.mode;
+    if(mode!=='walls'){game.scene.start(({climb:'ClimbMode',draw:'DrawMode',chess:'ChessMode'})[mode]);ui.menu.classList.add('hidden');return}
+    ui.menu.classList.add('hidden');game.scene.stop('Result');game.scene.stop('Menu');game.scene.start('WallsMode',{seed:todaySeed});
+  }));
+  document.querySelector('#retry').addEventListener('click',()=>{ui.result.classList.add('hidden');game.scene.stop('Result');game.scene.stop('Menu');game.scene.start('WallsMode',{seed:todaySeed})});
+  document.querySelector('#home').addEventListener('click',()=>{ui.result.classList.add('hidden');ui.menu.classList.remove('hidden');game.scene.stop('Result');game.scene.start('Menu')});
+  document.querySelector('#share').addEventListener('click',()=>{
+    const text=`I climbed ${lastRun.score}m in Ghost Tower! Can you beat my score?`;
+    const url=`${Config.shareUrl}?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(text)}`;
+    if(tg?.openTelegramLink)tg.openTelegramLink(url);else window.open(url,'_blank','noopener');
+  });
+})();
+</script>
+</body></html>
