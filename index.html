@@ -223,8 +223,8 @@ class WallsMode extends Phaser.Scene{
   if(!this.hero.attached||this.dead)return;
   const high=holdMs>200,side=this.hero.side,from=this.hero.targetSection,targetIndex=Math.min(this.sections.length-1,from+1),target=this.sections[targetIndex];
   this.hero.attached=false;this.hero.jumpFromSide=side;this.hero.targetSide=side==='left'?'right':'left';this.hero.targetSection=targetIndex;
-  const duration=high?.82:.66,dx=(side==='left'?1:-1)*(target.right-target.left-36);
-  this.hero.vx=dx/duration;this.hero.vy=(high?-760:-630);this.hero.jumpAge=0;this.hero.jumpDuration=duration;this.hero.targetX=side==='left'?target.right-18:target.left+18;this.hero.targetY=target.y+24;
+  const duration=high?.86:.66,dx=(side==='left'?1:-1)*(target.right-target.left-36);
+  this.hero.vx=dx/duration;this.hero.vy=(high?-900:-760);this.hero.jumpAge=0;this.hero.jumpDuration=duration;this.hero.targetX=side==='left'?target.right-18:target.left+18;this.hero.targetY=target.y+24;
   haptic('light');
  }
  togglePause(){this.paused=!this.paused;this.pauseText.setVisible(this.paused)}
