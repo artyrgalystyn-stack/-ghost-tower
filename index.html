@@ -366,7 +366,6 @@ class WallsMode extends Phaser.Scene {
     this.jumpGravity=gravity;this.jumpCharge=charge;
     this.started=true;this.lavaY=this.lavaY===100000?this.hero.y+470:this.lavaY;
     this.hero.rotation=side==='left'?-0.12:0.12;
-    this.tweens.add({targets:this.hero,scaleX:1.52,scaleY:1.18,duration:95,yoyo:true,ease:'Quad.easeOut'});
     this.jumpBurst={x:this.hero.x,y:this.hero.y,life:.22};
     haptic('light');
   }
