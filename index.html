@@ -60,7 +60,7 @@ body{display:flex;justify-content:center;align-items:stretch}
 /* ============================== CONFIG ============================== */
 const Config = {
   width: 390, height: 780, gravity: 1600, jumpX: 420, jumpY: -650,
-  wallLeft: 26, wallRight: 364, heroRadius: 15,
+  wallLeft: 40, wallRight: 350, heroRadius: 15,
   colors: { bg:0x080d27, wall:0x18254b, cyan:0x5cf4ff, purple:0xb45cff, orange:0xff713d, white:0xf2fbff },
   // Replace these generated primitives with PNGs later; keep keys centralized.
   textures: { hero:'hero_placeholder', soul:'soul_placeholder', spike:'spike_placeholder', saw:'saw_placeholder', platform:'platform_placeholder', ghost:'ghost_placeholder' },
@@ -177,14 +177,12 @@ class Menu extends Phaser.Scene {
   create(){
     this.scene.stop('Result');
     this.cameras.main.setBackgroundColor(Config.colors.bg);
-    // Decorative moon and distant tower, drawn in code so no image assets are needed.
-    const g=this.add.graphics();
-    g.fillStyle(0x9bdcff,.10);g.fillCircle(195,130,86);
-    g.fillStyle(0xd8f4ff,.92);g.fillCircle(195,130,45);
-    g.fillStyle(0x172b59,1);g.fillRect(174,100,42,76);g.fillRect(184,78,22,24);
-    for(let i=0;i<14;i++){g.fillStyle(0x77dfff,.22);g.fillCircle((i*71)%390,(i*113)%780,1.5)}
-    this.add.text(195,650,'✦  THE TOWER IS WAITING  ✦',{fontFamily:'Arial',fontSize:'12px',color:'#79dff5',letterSpacing:2}).setOrigin(.5);
+    this.cameras.main.setBackgroundColor(0x080d27);
+    this.stars=[];this.starGraphics=this.add.graphics().setScrollFactor(0).setDepth(0);
+    for(let i=0;i<52;i++)this.stars.push({x:(i*83+19)%390,y:(i*137+31)%780,r:0.7+(i%3)*0.45,phase:i*.73});
+    this.events.on('update',time=>this.drawStars(time));
   }
+  drawStars(time){const g=this.starGraphics;if(!g)return;g.clear();for(const star of this.stars){const a=.18+.62*(.5+.5*Math.sin(time/520+star.phase));g.fillStyle(0x9cefff,a);g.fillCircle(star.x,star.y,star.r)}}
 }
 class WallsMode extends Phaser.Scene {
   constructor(){super('WallsMode')}
@@ -194,12 +192,13 @@ class WallsMode extends Phaser.Scene {
     this.scene.stop('Menu');
     this.cameras.main.setBackgroundColor(0x090f2b);
     this.physics.world.setBounds(0,-100000,390,101000);
-    this.bg=this.add.graphics();this.drawBackground();
+    this.bg=this.add.graphics().setDepth(-3);this.drawBackground();
     this.worldGraphics=this.add.graphics().setDepth(1);
-    this.platforms=[];this.hazards=[];this.souls=[];this.particles=[];this.passedFriends=new Set();
-    this.hero=this.add.container(0,0);
-    const cloak=this.add.graphics();cloak.fillStyle(0x151b3d,1);cloak.fillRoundedRect(-13,-16,26,34,10);cloak.fillStyle(0x030817,1);cloak.fillCircle(0,-4,9);cloak.fillStyle(0xeaffff,1);cloak.fillCircle(-4,-5,2.3);cloak.fillCircle(4,-5,2.3);cloak.lineStyle(4,0x42dfff,1);cloak.beginPath();cloak.moveTo(-9,8);cloak.lineTo(3,13);cloak.lineTo(15,5);cloak.strokePath();
-    this.hero.add(cloak);this.hero.x=Config.wallLeft+14;this.hero.y=560;
+    this.platforms=[];this.hazards=[];this.souls=[];this.particles=[];this.jumpTrails=[];this.embers=[];this.passedFriends=new Set();
+    this.hero=this.add.container(0,0).setDepth(4);
+    this.heroGlow=this.add.graphics();this.heroScarf=this.add.graphics();this.heroBody=this.add.graphics();
+    this.hero.add([this.heroGlow,this.heroScarf,this.heroBody]);this.hero.setScale(1.6);this.drawHero();
+    this.hero.x=Config.wallLeft+20;this.hero.y=560;
     this.hero.vx=0;this.hero.vy=0;this.hero.side=0;this.hero.cling=true;
     this.add.text(14,14,'GHOST TOWER',{fontSize:'12px',fontStyle:'bold',color:'#9cefff'}).setScrollFactor(0);
     this.hud=this.add.text(14,34,'0 m   ✦ 0',{fontSize:'16px',fontStyle:'bold',color:'#ffffff'}).setScrollFactor(0);
@@ -215,10 +214,17 @@ class WallsMode extends Phaser.Scene {
     this.events.once('shutdown',()=>ui.hint.classList.add('hidden'));
   }
   drawBackground(){
-    const g=this.bg;g.clear();
-    for(let y=-1000;y<1800;y+=90){g.lineStyle(1,0x29406d,.18);g.lineBetween(0,y,390,y+30)}
-    g.fillStyle(0x1a2a51,.9);g.fillRect(0,0,Config.wallLeft,780);g.fillRect(Config.wallRight,0,26,780);
-    for(let y=0;y<780;y+=44){g.lineStyle(1,0x5cf4ff,.12);g.lineBetween(0,y,26,y);g.lineBetween(364,y,390,y)}
+    const g=this.bg;g.clear();g.fillGradientStyle(0x11143d,0x11143d,0x073b49,0x073b49,1);g.fillRect(0,-120000,390,121000);
+    g.setScrollFactor(.3);
+    for(let i=0;i<11;i++){const x=(i*47)%390,w=24+(i%4)*13,h=210+(i%5)*76,y=680-h;g.fillStyle(i%2?0x101d3c:0x132344,.72);g.fillRect(x,y,w,h);g.fillTriangle(x-5,y+5,x+w/2,y-35-(i%3)*12,x+w+5,y+5);g.fillStyle(0x1c4860,.34);for(let wy=y+34;wy<680;wy+=42)g.fillRect(x+6,wy,3,7)}
+    g.setScrollFactor(1);
+  }
+  drawHero(){
+    const glow=this.heroGlow,scarf=this.heroScarf,b=this.heroBody;
+    glow.clear();glow.fillStyle(0x37eaff,.10);glow.fillCircle(0,0,34);glow.fillStyle(0x37eaff,.16);glow.fillCircle(0,0,23);
+    b.clear();b.fillStyle(0x020817,.98);b.fillRoundedRect(-13,-20,26,37,11);b.fillStyle(0x111d40,1);b.fillRoundedRect(-16,-13,32,31,12);b.fillStyle(0x030817,1);b.fillTriangle(-17,-8,0,-29,17,-8);
+    b.fillStyle(0xeaffff,1);b.fillCircle(-5,-7,2.7);b.fillCircle(5,-7,2.7);b.fillStyle(0x5cf4ff,.24);b.fillCircle(-5,-7,5);b.fillCircle(5,-7,5);b.fillStyle(0x1a3157,1);b.fillTriangle(-12,13,12,13,4,23);
+    scarf.clear();const sway=Phaser.Math.Clamp(this.hero.vx/420,-1,1);scarf.lineStyle(5,0x20dfff,.95);scarf.beginPath();scarf.moveTo(-4,8);scarf.lineTo(-13-sway*10,13);scarf.lineTo(-21-sway*16,9+Math.sin(this.time.now/90)*3);scarf.strokePath();scarf.lineStyle(2,0xa9ffff,.9);scarf.beginPath();scarf.moveTo(-4,8);scarf.lineTo(-13-sway*10,13);scarf.strokePath();
   }
   generateInitial(){for(let y=650;y>-950;y-=125)this.generateAt(y)}
   generateAt(y){
@@ -276,7 +282,9 @@ class WallsMode extends Phaser.Scene {
         this.spawnBurst(this.hero.x,this.hero.y);
       }
     }
-    this.hero.x=Phaser.Math.Clamp(this.hero.x,Config.wallLeft+14,Config.wallRight-14);
+    this.hero.x=Phaser.Math.Clamp(this.hero.x,Config.wallLeft+20,Config.wallRight-20);this.drawHero();
+    if(!this.hero.cling)this.jumpTrails.push({x:this.hero.x,y:this.hero.y,life:.42});
+    this.jumpTrails=this.jumpTrails.filter(t=>t.life>0);for(const t of this.jumpTrails)t.life-=dt;
     const cameraTop=this.cameras.main.scrollY;
     while(this.lastGenerated>cameraTop-1050)this.generateAt(this.lastGenerated-125);
     this.maxHeight=Math.max(this.maxHeight,Math.floor((560-this.hero.y)/10));
@@ -310,18 +318,20 @@ class WallsMode extends Phaser.Scene {
     else this.friendLabels[f.name].setY(sy);
   }
   renderWorld(time){
-    const g=this.worldGraphics;
-    g.clear();
-    // Tower wall details
-    g.fillStyle(0x15244a,.96);g.fillRect(0,this.cameras.main.scrollY-100,26,1000);g.fillRect(364,this.cameras.main.scrollY-100,26,1000);
-    for(let y=Math.floor(this.cameras.main.scrollY/70)*70;y<this.cameras.main.scrollY+850;y+=70){
-      g.lineStyle(2,0x536d9c,.18);g.lineBetween(0,y,26,y);g.lineBetween(364,y,390,y);
+    const g=this.worldGraphics;g.clear();const top=this.cameras.main.scrollY-100,bottom=this.cameras.main.scrollY+900;
+    // 40px stone-brick walls with alternating joints and decorative sections.
+    for(let y=Math.floor(top/28)*28;y<bottom;y+=28)for(const side of ['left','right']){
+      const x=side==='left'?0:350;g.fillStyle(0x182744,1);g.fillRect(x,y,40,28);g.lineStyle(2,0x091329,1);g.strokeRect(x,y,40,28);g.lineStyle(1,0x405579,.55);g.lineBetween(x+3,y+3,x+37,y+3);
+      if((Math.floor(y/28)+(side==='right'?1:0))%2===0)g.lineBetween(x+20,y+4,x+20,y+25);
+      if(side==='left'&&Math.floor(y/28)%5===1){g.fillStyle(0x55efff,.8);g.fillTriangle(x+25,y+8,x+36,y-2,x+35,y+18);g.fillTriangle(x+8,y+18,x+18,y+7,x+19,y+26)}
+      if(side==='right'&&Math.floor(y/28)%6===2){g.fillStyle(0x8e45ba,.8);g.fillEllipse(x+8,y+19,19,10);g.fillEllipse(x+29,y+23,15,8)}
     }
-    for(const p of this.platforms){if(!p.active)continue;g.fillStyle(p.type==='ice'?0x45eaff:p.type==='moss'?0x8739b9:0x263b67,1);g.fillRoundedRect(p.x-p.w/2,p.y-7,p.w,14,5);g.lineStyle(2,p.type==='ice'?0x9af8ff:p.type==='moss'?0xd17aff:0x6f91c5,.8);g.strokeRoundedRect(p.x-p.w/2,p.y-7,p.w,14,5)}
-    for(const s of this.souls){g.fillStyle(0x5cf4ff,.25);g.fillCircle(s.x,s.y,13);g.fillStyle(0x9effff,1);g.fillCircle(s.x,s.y,5);g.fillCircle(s.x-3,s.y-4,2)}
-    for(const h of this.hazards){if(h.type==='laser'){g.lineStyle(5,0xff4fd8,.22);g.lineBetween(h.x-75,h.y,h.x+75,h.y);g.lineStyle(2,0xff8be8,.95);g.lineBetween(h.x-75,h.y,h.x+75,h.y)}else if(h.type==='saw'){ const x=h.x+Math.sin(time/360+h.phase)*13;g.fillStyle(0xa6b8d8,1);g.fillCircle(x,h.y,14);g.lineStyle(4,0x4e5e86,1);g.strokeCircle(x,h.y,14);for(let a=0;a<8;a++){const an=a*Math.PI/4+time/500;g.lineBetween(x+Math.cos(an)*12,h.y+Math.sin(an)*12,x+Math.cos(an)*21,h.y+Math.sin(an)*21)}}else{g.fillStyle(0xff718c,1);g.fillTriangle(h.x-13,h.y+10,h.x,h.y-14,h.x+13,h.y+10)}}
-    // Lava glow, positioned in world coordinates relative to camera.
-    const ly=this.lavaY;g.fillStyle(0xff572f,.85);g.fillRect(26,ly,338,28);g.fillStyle(0xffb54d,.45);g.fillRect(26,ly,338,7);
+    for(const p of this.platforms){if(!p.active)continue;g.fillStyle(p.type==='ice'?0x397d91:p.type==='moss'?0x344653:0x34425f,1);g.fillRoundedRect(p.x-p.w/2,p.y-7,p.w,14,4);g.fillStyle(p.type==='ice'?0x9af8ff:p.type==='moss'?0x9a67a5:0x8199b7,1);g.fillRect(p.x-p.w/2+3,p.y-7,p.w-6,3);g.lineStyle(1,p.type==='ice'?0xbafcff:p.type==='moss'?0x9d58a8:0x536d91,.9);g.strokeRoundedRect(p.x-p.w/2,p.y-7,p.w,14,4);if(p.type==='moss'){g.fillStyle(0x7dba79,.85);for(let i=0;i<5;i++)g.fillEllipse(p.x-p.w/2+8+i*(p.w-16)/4,p.y-8,8,4)}if(p.type==='ice'){g.fillStyle(0xe5ffff,.8);g.fillTriangle(p.x-12,p.y-8,p.x-7,p.y-15,p.x-2,p.y-8);g.lineStyle(1,0xeaffff,.7);g.lineBetween(p.x-18,p.y-4,p.x+18,p.y-4)}}
+    for(const soul of this.souls){const bob=Math.sin(time/260+soul.x*.03)*4,sy=soul.y+bob;g.fillStyle(0x25dfff,.12);g.fillCircle(soul.x,sy,17);g.fillStyle(0x4cecff,.35);g.fillCircle(soul.x,sy,10);g.fillStyle(0xaaffff,.95);g.fillEllipse(soul.x,sy-2,10,13);g.fillTriangle(soul.x-5,sy+2,soul.x,sy+13,soul.x+5,sy+2);g.fillStyle(0x07304a,1);g.fillCircle(soul.x-2.5,sy-3,1.3);g.fillCircle(soul.x+2.5,sy-3,1.3)}
+    for(const t of this.jumpTrails){g.fillStyle(0x55f5ff,Math.max(0,t.life/.42)*.28);g.fillCircle(t.x,t.y,5+Math.max(0,t.life/.42)*4)}
+    for(const h of this.hazards){if(h.type==='laser'){g.lineStyle(5,0xff4fd8,.22);g.lineBetween(h.x-75,h.y,h.x+75,h.y);g.lineStyle(2,0xff8be8,.95);g.lineBetween(h.x-75,h.y,h.x+75,h.y)}else if(h.type==='saw'){const x=h.x+Math.sin(time/360+h.phase)*13;g.fillStyle(0xa6b8d8,1);g.fillCircle(x,h.y,14);g.lineStyle(4,0x4e5e86,1);g.strokeCircle(x,h.y,14);for(let a=0;a<8;a++){const an=a*Math.PI/4+time/500;g.lineBetween(x+Math.cos(an)*12,h.y+Math.sin(an)*12,x+Math.cos(an)*21,h.y+Math.sin(an)*21)}}else{g.fillStyle(0xff718c,1);g.fillTriangle(h.x-13,h.y+10,h.x,h.y-14,h.x+13,h.y+10)}}
+    const ly=this.lavaY;g.fillStyle(0xff3d24,.20);g.fillRect(40,ly-8,310,42);g.fillGradientStyle(0xffa12f,0xffa12f,0xb51e26,0xb51e26,1);g.beginPath();g.moveTo(40,ly);for(let x=40;x<=350;x+=8)g.lineTo(x,ly+Math.sin(x*.055+time/210)*5+Math.sin(x*.021-time/330)*3);g.lineTo(350,ly+34);g.lineTo(40,ly+34);g.closePath();g.fillPath();g.lineStyle(3,0xffd05a,.9);g.beginPath();for(let x=40;x<=350;x+=8){const wy=ly+Math.sin(x*.055+time/210)*5+Math.sin(x*.021-time/330)*3;if(x===40)g.moveTo(x,wy);else g.lineTo(x,wy)}g.strokePath();
+    if(this.started&&Math.random()<.28)this.embers.push({x:48+Math.random()*294,y:ly+5,vx:(Math.random()-.5)*24,vy:-35-Math.random()*55,life:.7+Math.random()*.5});this.embers=this.embers.filter(e=>e.life>0&&e.y>this.cameras.main.scrollY-80);for(const e of this.embers){e.life-=.016;e.x+=e.vx*.016;e.y+=e.vy*.016;g.fillStyle(0xffb347,Math.max(0,e.life));g.fillCircle(e.x,e.y,1.5+e.life*1.5)}
     this.particles=this.particles.filter(p=>p.life>0);for(const p of this.particles){p.life-=.025;p.x+=p.vx*.016;p.y+=p.vy*.016;g.fillStyle(0x6df7ff,p.life*2);g.fillCircle(p.x,p.y,2.5)}
   }
   endRun(){
@@ -355,10 +365,7 @@ class Result extends Phaser.Scene {
     document.querySelector('#earned').textContent=this.dataRun.earned;
     document.querySelector('#bestScore').textContent=this.dataRun.best;
     ui.souls.textContent=save.souls;
-    this.add.rectangle(195,390,390,780,0x090f2b,.96);
-    this.add.text(195,170,'THE TOWER CLAIMS ANOTHER',{fontSize:'14px',color:'#8defff'}).setOrigin(.5);
-    this.add.text(195,260,`${this.dataRun.score} m`,{fontSize:'58px',fontStyle:'bold',color:'#ffffff'}).setOrigin(.5);
-    this.add.text(195,320,`✦ +${this.dataRun.earned} SOULS`,{fontSize:'18px',color:'#73f5ff'}).setOrigin(.5);
+
   }
 }
 
