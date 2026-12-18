@@ -226,12 +226,14 @@ class WallsMode extends Phaser.Scene {
       if(this.dead||this.pointerHeld)return;
       this.pointerHeld=true;this.chargeStart=this.time.now;
       if(!this.started){this.started=true;this.startTime=this.time.now;this.lavaY=this.hero.y+470}
+      if(this.hero.attached)this.launchJump();
+      else this.backflip();
       haptic('light');
     });
-    const release=()=>{if(!this.pointerHeld)return;const held=Math.max(0,this.time.now-this.chargeStart);this.pointerHeld=false;this.launchJump(held)};
+    const release=()=>{this.pointerHeld=false};
     this.input.on('pointerup',release);this.input.on('pointerupoutside',release);
     this.keyJump=this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-    this.input.keyboard?.on('keydown-SPACE',()=>{if(!this.pointerHeld&&!this.paused&&!this.dead){this.pointerHeld=true;this.chargeStart=this.time.now;if(!this.started){this.started=true;this.lavaY=this.hero.y+470}}});
+    this.input.keyboard?.on('keydown-SPACE',()=>{if(!this.pointerHeld&&!this.paused&&!this.dead){this.pointerHeld=true;this.chargeStart=this.time.now;if(!this.started){this.started=true;this.lavaY=this.hero.y+470}if(this.hero.attached)this.launchJump();else this.backflip()}});
     this.input.keyboard?.on('keyup-SPACE',release);
     this.cameras.main.scrollY=this.hero.y-520;this.elapsed=0;this.lavaY=100000;
     this.events.once('shutdown',()=>ui.hint.classList.add('hidden'));
@@ -344,30 +346,40 @@ class WallsMode extends Phaser.Scene {
       this.lastGenerated=q.nextY;
     }
   }
-  launchJump(heldMs){
+  sectionAtY(y){
+    for(let i=0;i<this.sections.length;i++){
+      const q=this.sections[i];
+      if(y<=q.y+2&&y>=q.nextY-2){
+        const t=Phaser.Math.Clamp((q.y-y)/(q.y-q.nextY),0,1);
+        return {index:i,left:Phaser.Math.Linear(q.left,q.nextLeft,t),right:Phaser.Math.Linear(q.right,q.nextRight,t),section:q};
+      }
+    }
+    return null;
+  }
+  launchJump(){
     if(!this.hero.attached||this.dead||this.paused)return;
-    const charge=Phaser.Math.Clamp(heldMs/650,0,1);
-    const from=this.hero.targetSection;
-    const leap=charge>.72?2:1;
-    const targetIndex=Math.min(this.sections.length-1,from+leap);
-    const target=this.sections[targetIndex];
     const side=this.hero.side==='left'?'right':'left';
-    const targetX=side==='left'?target.left+15:target.right-15;
-    const targetY=target.y-18;
-    const duration=(leap===2?1.02:.78)+charge*.12;
-    const dx=targetX-this.hero.x,dy=targetY-this.hero.y;
-    const gravity=1420+charge*380;
-    this.hero.attached=false;this.hero.side=side;this.hero.targetSide=side;
-    this.hero.targetSection=targetIndex;this.hero.jumpAge=0;this.hero.jumpDuration=duration;
-    this.hero.targetX=targetX;this.hero.targetY=targetY;
-    this.hero.vx=dx/duration;
-    // A held jump adds vertical impulse; the trajectory still lands on the opposite wall.
-    this.hero.vy=(dy-.5*gravity*duration*duration)/duration;
-    this.jumpGravity=gravity;this.jumpCharge=charge;
+    this.hero.attached=false;
+    this.hero.vx=side==='right'?560:-560;
+    this.hero.vy=-500;
+    this.hero.side=side;
+    this.hero.backflipUsed=false;
+    this.hero.jumpHold=0;
+    this.jumpGravity=1120;
+    this.hero.targetSection=this.sectionAtY(this.hero.y)?.index??this.hero.targetSection;
     this.started=true;this.lavaY=this.lavaY===100000?this.hero.y+470:this.lavaY;
     this.hero.rotation=side==='left'?-0.12:0.12;
     this.jumpBurst={x:this.hero.x,y:this.hero.y,life:.22};
     haptic('light');
+  }
+  backflip(){
+    if(this.hero.attached||this.hero.backflipUsed||this.dead||this.paused)return;
+    this.hero.vx*=-1.08;
+    this.hero.vy=Math.min(this.hero.vy,-300);
+    this.hero.backflipUsed=true;
+    this.hero.rotation+=Math.PI;
+    this.jumpBurst={x:this.hero.x,y:this.hero.y,life:.18};
+    haptic('medium');
   }
     togglePause(){this.paused=!this.paused;this.pauseText.setVisible(this.paused);if(this.paused){this.pointerHeld=false;this.chargeFill.width=0}}
   update(time,delta){
@@ -375,26 +387,38 @@ class WallsMode extends Phaser.Scene {
     if(this.dead)return;
     if(this.paused)return;
     if(this.pointerHeld){
-      this.charge=Phaser.Math.Clamp((time-this.chargeStart)/650,0,1);
+      this.charge=Phaser.Math.Clamp((time-this.chargeStart)/420,0,1);
       this.chargeFill.width=122*this.charge;
-      this.chargeFill.fillColor=this.charge>.72?0xb45cff:0x5cf4ff;
+      this.chargeFill.fillColor=this.charge>.65?0xb45cff:0x5cf4ff;
     }else{this.charge=0;this.chargeFill.width=0}
     this.cameras.main.scrollX=0;
     this.cameras.main.scrollY+=(this.hero.y-520-this.cameras.main.scrollY)*Math.min(1,dt*7);
     if(this.started){this.elapsed+=dt;this.lavaY-=dt*(12+this.score*.014)}
     if(this.hero.attached){
-      const s=this.sections[this.hero.targetSection];
-      this.hero.x=this.hero.side==='left'?s.left+15:s.right-15;
-      this.hero.y=s.y-18;
+      const at=this.sectionAtY(this.hero.y);
+      if(!at){this.endRun();return}
+      this.hero.targetSection=at.index;
+      this.hero.x=this.hero.side==='left'?at.left+15:at.right-15;
+      this.hero.y+=38*dt;
+      const next=this.sectionAtY(this.hero.y);
+      if(next){this.hero.targetSection=next.index;this.hero.x=this.hero.side==='left'?next.left+15:next.right-15}
+      else if(this.hero.y>this.sections[0].y+12)this.endRun();
     }else{
-      this.hero.vy+=this.jumpGravity*dt;
-      this.hero.x+=this.hero.vx*dt;this.hero.y+=this.hero.vy*dt;this.hero.jumpAge+=dt;
-      if(this.hero.jumpAge>=this.hero.jumpDuration){
-        const tx=this.hero.targetX,ty=this.hero.targetY;
-        if(Phaser.Math.Distance.Between(this.hero.x,this.hero.y,tx,ty)<95){
-          this.hero.setPosition(tx,ty);this.hero.attached=true;this.hero.side=this.hero.targetSide;
-          this.hero.vx=0;this.hero.vy=0;haptic('medium');
-        }else this.endRun();
+      const holdActive=this.pointerHeld&&this.hero.jumpHold<.42;
+      if(holdActive)this.hero.jumpHold+=dt;
+      const gravity=this.jumpGravity*(holdActive?.38:1);
+      this.hero.vy+=gravity*dt;
+      const oldX=this.hero.x;
+      this.hero.x+=this.hero.vx*dt;this.hero.y+=this.hero.vy*dt;
+      const at=this.sectionAtY(this.hero.y);
+      if(at){
+        this.hero.targetSection=at.index;
+        const leftX=at.left+15,rightX=at.right-15;
+        if(this.hero.vx<0&&this.hero.x<=leftX){
+          this.hero.x=leftX;this.hero.attached=true;this.hero.side='left';this.hero.vx=0;this.hero.vy=0;haptic('medium');
+        }else if(this.hero.vx>0&&this.hero.x>=rightX){
+          this.hero.x=rightX;this.hero.attached=true;this.hero.side='right';this.hero.vx=0;this.hero.vy=0;haptic('medium');
+        }
       }
       if(this.hero.y>this.cameras.main.scrollY+920||this.hero.x<8||this.hero.x>382)this.endRun();
     }
@@ -498,8 +522,8 @@ class WallsMode extends Phaser.Scene {
     }
     if(this.firstRunHints){
       if(!this.hintLabels)this.hintLabels=[
-        this.add.text(0,0,'TAP · KICK TO THE OPPOSITE WALL',{fontSize:'10px',color:'#b8faff',backgroundColor:'#09213b',padding:{x:5,y:3}}).setDepth(3),
-        this.add.text(0,0,'HOLD · LONGER, HIGHER WALL KICK',{fontSize:'10px',color:'#e4caff',backgroundColor:'#24143d',padding:{x:5,y:3}}).setDepth(3)
+        this.add.text(0,0,'TAP · KICK OFF THE WALL',{fontSize:'10px',color:'#b8faff',backgroundColor:'#09213b',padding:{x:5,y:3}}).setDepth(3),
+        this.add.text(0,0,'HOLD · STAY AIRBORNE LONGER',{fontSize:'10px',color:'#e4caff',backgroundColor:'#24143d',padding:{x:5,y:3}}).setDepth(3)
       ];
       const a=this.sections[Math.min(this.sections.length-1,this.hero.targetSection+1)];
       const b=this.sections[Math.min(this.sections.length-1,this.hero.targetSection+2)];
