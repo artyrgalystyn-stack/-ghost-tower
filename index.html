@@ -316,12 +316,14 @@ class WallsMode extends Phaser.Scene {
     const nextY=y-rise;
     const difficulty=Phaser.Math.Clamp((650-nextY)/18000,0,1);
     const drift=(this.rand()-.5)*34;
-    let left=Phaser.Math.Clamp(previousLeft+drift,34,112);
-    let right=Phaser.Math.Clamp(previousRight+(this.rand()-.5)*34,278,356);
-    if(right-left<178){if(left>78)left=right-178;else right=left+178}
+    // A section must begin exactly where the previous section ended.
+    // Only its upper edge drifts; this prevents visible seams and collision gaps.
+    const left=Phaser.Math.Clamp(previousLeft,34,112);
+    const right=Phaser.Math.Clamp(previousRight,278,356);
     const nextLeft=Phaser.Math.Clamp(left+(this.rand()-.5)*38,34,112);
     let nextRight=Phaser.Math.Clamp(right+(this.rand()-.5)*38,278,356);
-    if(nextRight-nextLeft<178)nextRight=nextLeft+178;
+    if(nextRight-nextLeft<178)nextRight=Math.min(356,nextLeft+178);
+    if(nextRight-nextLeft<178)nextLeft=Math.max(34,nextRight-178);
     const wallType=this.rollWallType(Math.floor((650-nextY)/10));
     const hazards=[],souls=[];
     const center=(left+right)/2;
@@ -374,8 +376,11 @@ class WallsMode extends Phaser.Scene {
   }
   backflip(){
     if(this.hero.attached||this.hero.backflipUsed||this.dead||this.paused)return;
-    this.hero.vx*=-1.08;
-    this.hero.vy=Math.min(this.hero.vy,-300);
+    // Backflip is a real second impulse, not just a visual rotation.
+    this.hero.vx=Phaser.Math.Clamp(-this.hero.vx*1.12,-650,650);
+    this.hero.vy=Math.min(this.hero.vy,-360);
+    this.hero.jumpHold=0;
+    this.jumpGravity=1120;
     this.hero.backflipUsed=true;
     this.hero.rotation+=Math.PI;
     this.jumpBurst={x:this.hero.x,y:this.hero.y,life:.18};
@@ -404,20 +409,25 @@ class WallsMode extends Phaser.Scene {
       if(next){this.hero.targetSection=next.index;this.hero.x=this.hero.side==='left'?next.left+15:next.right-15}
       else if(this.hero.y>this.sections[0].y+12)this.endRun();
     }else{
-      const holdActive=this.pointerHeld&&this.hero.jumpHold<.42;
-      if(holdActive)this.hero.jumpHold+=dt;
-      const gravity=this.jumpGravity*(holdActive?.38:1);
-      this.hero.vy+=gravity*dt;
-      const oldX=this.hero.x;
-      this.hero.x+=this.hero.vx*dt;this.hero.y+=this.hero.vy*dt;
-      const at=this.sectionAtY(this.hero.y);
-      if(at){
-        this.hero.targetSection=at.index;
-        const leftX=at.left+15,rightX=at.right-15;
-        if(this.hero.vx<0&&this.hero.x<=leftX){
-          this.hero.x=leftX;this.hero.attached=true;this.hero.side='left';this.hero.vx=0;this.hero.vy=0;haptic('medium');
-        }else if(this.hero.vx>0&&this.hero.x>=rightX){
-          this.hero.x=rightX;this.hero.attached=true;this.hero.side='right';this.hero.vx=0;this.hero.vy=0;haptic('medium');
+      // Substep fast movement so a frame spike cannot tunnel the hero through a wall.
+      const steps=Math.max(1,Math.ceil(dt/(1/120)));
+      const stepDt=dt/steps;
+      for(let step=0;step<steps&&!this.hero.attached;step++){
+        const holdActive=this.pointerHeld&&this.hero.jumpHold<.42;
+        if(holdActive)this.hero.jumpHold=Math.min(.42,this.hero.jumpHold+stepDt);
+        const gravity=this.jumpGravity*(holdActive?.38:1);
+        this.hero.vy+=gravity*stepDt;
+        this.hero.x+=this.hero.vx*stepDt;
+        this.hero.y+=this.hero.vy*stepDt;
+        const at=this.sectionAtY(this.hero.y);
+        if(at){
+          this.hero.targetSection=at.index;
+          const leftX=at.left+15,rightX=at.right-15;
+          if(this.hero.vx<0&&this.hero.x<=leftX){
+            this.hero.x=leftX;this.hero.attached=true;this.hero.side='left';this.hero.vx=0;this.hero.vy=0;haptic('medium');
+          }else if(this.hero.vx>0&&this.hero.x>=rightX){
+            this.hero.x=rightX;this.hero.attached=true;this.hero.side='right';this.hero.vx=0;this.hero.vy=0;haptic('medium');
+          }
         }
       }
       if(this.hero.y>this.cameras.main.scrollY+920||this.hero.x<8||this.hero.x>382)this.endRun();
