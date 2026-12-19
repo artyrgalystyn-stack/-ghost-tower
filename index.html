@@ -7,42 +7,42 @@
 <title>GHOST TOWER</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:dark;--cyan:#7cf7ff;--violet:#a88cff}
+:root{color-scheme:dark;--cyan:#9dfcff;--violet:#a88cff;--ink:#060912}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b1a;color:#f1f7ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none}
-#app{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#172b4d 0,#0a1028 52%,#050814 100%)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050812;color:#f4f8ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none}
+#app{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:#050812}
 canvas{display:block;touch-action:none}
-.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 22px;text-align:center;background:linear-gradient(180deg,rgba(5,9,23,.32),rgba(5,9,23,.86));backdrop-filter:blur(3px)}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 24px;text-align:center;background:radial-gradient(ellipse at 50% 34%,rgba(30,57,91,.42),rgba(4,8,18,.72) 58%,rgba(3,5,12,.94));backdrop-filter:blur(9px)}
 .hidden{display:none!important}
-.brand{font-size:clamp(43px,13vw,68px);font-weight:1000;line-height:.82;letter-spacing:-3px;margin:0;text-shadow:0 3px 0 #20294b,0 0 28px #58dfff88}
-.brand em{font-style:normal;color:#8ef7ff}
-.kicker{font-size:10px;letter-spacing:4px;color:#8ca9d0;font-weight:800;margin:18px 0 9px}
-.sub{color:#a7bad8;font-size:13px;margin:0 0 22px}
-.record{display:flex;gap:8px;margin:0 0 22px;width:min(100%,360px)}
-.stat{flex:1;padding:12px 8px;border:1px solid #8ccaff22;border-radius:15px;background:linear-gradient(145deg,#172849bb,#0b1429dd);box-shadow:inset 0 1px #ffffff0d}
-.stat b{display:block;font-size:20px;color:#eafaff}.stat small{font-size:10px;letter-spacing:1.2px;color:#829fc6}
-.mode{width:min(100%,360px);border:1px solid #83eaff55;border-radius:17px;padding:17px 18px;text-align:left;color:#fff;background:linear-gradient(110deg,#19385b,#111b3b 70%,#1d1940);box-shadow:0 10px 30px #0005,inset 0 1px #ffffff18;font:inherit;cursor:pointer}
-.mode b{font-size:16px;display:block}.mode small{display:block;color:#9eb8d9;margin-top:4px;font-size:12px}
-.mode:active,.btn:active{transform:scale(.975)}
-.daily{margin-top:12px;width:min(100%,360px);font-size:11px;color:#829bc0;letter-spacing:.3px}
-.daily strong{color:#b4eaff}
+.brand{font-size:clamp(48px,15vw,76px);font-weight:1000;line-height:.78;letter-spacing:-5px;margin:12px 0 0;text-shadow:0 4px 0 #111b31,0 0 42px #58dfff66}
+.brand em{font-style:normal;color:#a6faff}
+.kicker{font-size:9px;letter-spacing:5px;color:#8aa6ca;font-weight:900;margin:0 0 16px}
+.sub{color:#b4c6df;font-size:13px;margin:18px 0 24px;letter-spacing:.2px}
+.record{display:flex;gap:9px;margin:0 0 25px;width:min(100%,360px)}
+.stat{flex:1;padding:13px 8px;border:1px solid #8ccaff2b;border-radius:17px;background:linear-gradient(145deg,#172b49cc,#091326e8);box-shadow:inset 0 1px #ffffff12,0 12px 28px #0005}
+.stat b{display:block;font-size:22px;color:#efffff}.stat small{font-size:9px;letter-spacing:2px;color:#87a5ca;font-weight:800}
+.mode{width:min(100%,360px);border:1px solid #a4faff9c;border-radius:18px;padding:18px 20px;text-align:left;color:#071321;background:linear-gradient(110deg,#8ffaff,#d2fbff 52%,#9bbaff);box-shadow:0 10px 38px #43dfff35,inset 0 1px #fff;font:inherit;cursor:pointer;transition:transform .15s,filter .15s}
+.mode b{font-size:16px;display:block;font-weight:950}.mode small{display:block;color:#36516b;margin-top:5px;font-size:11px;font-weight:700}
+.mode:active,.btn:active{transform:scale(.975);filter:brightness(1.08)}
+.daily{margin-top:15px;width:min(100%,360px);font-size:10px;color:#718aaa;letter-spacing:1px;line-height:1.8}
+.daily strong{color:#b4faff}
 .btn{border:0;border-radius:15px;padding:15px 25px;min-width:230px;font:850 15px system-ui;color:#071427;background:linear-gradient(110deg,#72f4ff,#b2f7ff);box-shadow:0 8px 26px #40dfff30;cursor:pointer}
 .btn.alt{margin-top:10px;background:#172541;color:#dcecff;border:1px solid #6f9bc744;box-shadow:none}
-.big{font-size:64px;line-height:1;font-weight:1000;letter-spacing:-3px;margin:12px 0;color:#e8fbff;text-shadow:0 0 30px #58dfff55}
+.big{font-size:68px;line-height:1;font-weight:1000;letter-spacing:-4px;margin:14px 0;color:#e8fbff;text-shadow:0 0 34px #58dfff77}
 .stats{line-height:2;color:#b5c8e3;margin:4px 0 23px;font-size:14px}
-#toast{position:absolute;top:calc(env(safe-area-inset-top) + 72px);left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:14px;background:#101d39eF;border:1px solid #7beaff66;color:#c5faff;font-size:12px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:5}
-.hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 25px);font-size:11px;color:#b8d7e8a8;letter-spacing:.4px;pointer-events:none}
+#toast{position:absolute;top:calc(env(safe-area-inset-top) + 72px);left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:14px;background:#101d39ef;border:1px solid #7beaff66;color:#c5faff;font-size:12px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:5}
+.hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 25px);font-size:10px;color:#c5eaffcc;letter-spacing:1.5px;font-weight:800;pointer-events:none;text-shadow:0 2px 8px #000}
 </style>
 </head>
 <body><div id="app">
 <canvas id="game"></canvas>
 <section id="menu" class="panel">
-  <div class="kicker">A VERTICAL NIGHTMARE</div>
+  <div class="kicker">ASCEND · SURVIVE · REPEAT</div>
   <h1 class="brand">GHOST<br><em>TOWER</em></h1>
-  <p class="sub" id="greet">Одна башня. Бесконечный подъём.</p>
+  <p class="sub" id="greet">Цепляйся за стены. Прыгай выше. Не падай.</p>
   <div class="record"><div class="stat"><b id="souls">0</b><small>ДУШИ</small></div><div class="stat"><b id="best">0 м</b><small>РЕКОРД</small></div></div>
-  <button class="mode" id="play"><b>✦ Начать подъём</b><small>Тап — прыжок · удержание 0,3 сек — мощный · в воздухе — сальто</small></button>
-  <div class="daily">БАШНЯ ДНЯ · <strong id="seed"></strong><br>У всех игроков одинаковая планировка</div>
+  <button class="mode" id="play"><b>↗ НАЧАТЬ ВОСХОЖДЕНИЕ</b><small>Коснись для прыжка · удерживай для мощного отталкивания · тапни в воздухе для сальто</small></button>
+  <div class="daily">ENDLESS CLIMB · DAILY TOWER <strong id="seed"></strong><br>ОДНА БАШНЯ. НИ ОДНОЙ ОШИБКИ.</div>
 </section>
 <section id="result" class="panel hidden">
   <div class="kicker">THE TOWER REMEMBERS</div><div class="sub">На этот раз башня оказалась сильнее</div>
@@ -101,25 +101,59 @@ function drawBackground(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop
 let moonX=292,moonY=128;ctx.save();ctx.shadowColor='#9beaff';ctx.shadowBlur=42;let mg=ctx.createRadialGradient(moonX-10,moonY-10,4,moonX,moonY,48);mg.addColorStop(0,'#f5ffff');mg.addColorStop(.45,'#a8e8ff');mg.addColorStop(1,'#4c82b5');ctx.fillStyle=mg;ctx.beginPath();ctx.arc(moonX,moonY,35,0,7);ctx.fill();ctx.restore();
 for(let i=0;i<55;i++){let x=(i*83+Math.sin(i*9)*22)%W,y=((i*137-camY*.10)%(H+20)+H+20)%(H+20);ctx.globalAlpha=.25+.45*(.5+.5*Math.sin(time*1.2+i));ctx.fillStyle='#d5f7ff';ctx.fillRect(x,y,1.3,1.3)}ctx.globalAlpha=1;
 for(let layer=0;layer<3;layer++){let par=.12+layer*.09;ctx.fillStyle=layer===0?'#0c1932':'#101d38';for(let i=-1;i<6;i++){let x=i*92-20+Math.sin(i*2+time*.12)*8,y=600+layer*55+Math.sin(i*4)*35+(camY*par%80);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+10,y-170-layer*20);ctx.lineTo(x+38,y-220-layer*30);ctx.lineTo(x+66,y-170-layer*20);ctx.lineTo(x+78,y);ctx.fill()}}}
-function drawTower(){let top=camY-100,bottom=camY+H+100;
-for(let s of segments){if(s.bottom<top||s.top>bottom)continue;let e0=edgeAt(s.top),e1=edgeAt(s.bottom),l0=e0.l,l1=e1.l,r0=e0.r,r1=e1.r;
-let wallGrad=ctx.createLinearGradient(0,0,W,0);wallGrad.addColorStop(0,'#253858');wallGrad.addColorStop(.35,'#172744');wallGrad.addColorStop(.7,'#111d38');wallGrad.addColorStop(1,'#293c5c');
-poly([[0,s.top],[l0,s.top],[l1,s.bottom],[0,s.bottom]],wallGrad);poly([[r0,s.top],[W,s.top],[W,s.bottom],[r1,s.bottom]],wallGrad);
-let leftHi=ctx.createLinearGradient(0,0,34,0);leftHi.addColorStop(0,'#a9d8ff22');leftHi.addColorStop(1,'#6abfff00');ctx.fillStyle=leftHi;ctx.beginPath();ctx.moveTo(l0-15,s.top);ctx.lineTo(l0+2,s.top);ctx.lineTo(l1+2,s.bottom);ctx.lineTo(l1-15,s.bottom);ctx.fill();
-ctx.strokeStyle=s.type==='ice'?'#9cf8ff':s.type==='moss'?'#b68bff':'#6b8eb8';ctx.lineWidth=3;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(l0,s.top);ctx.lineTo(l1,s.bottom);ctx.moveTo(r0,s.top);ctx.lineTo(r1,s.bottom);ctx.stroke();ctx.shadowBlur=0;
-for(let j=0;j<4;j++){let y=s.top+24+j*39;if(y<s.top||y>s.bottom)continue;let t=(y-s.top)/190,l=mix(l0,l1,t),r=mix(r0,r1,t);ctx.fillStyle='#9bbce01b';ctx.fillRect(0,y,l-8,1);ctx.fillRect(r+8,y,W-r,1);ctx.fillStyle='#c2dfff22';ctx.fillRect(l-10,y-8,5,16);ctx.fillRect(r+5,y-8,5,16)}
-// occasional gothic windows and warm lamps
-if(s.seed>.38){let side=s.seed>.68?'L':'R',x=side==='L'?s.l*.48:s.r+(W-s.r)*.5,y=s.top+70;ctx.fillStyle='#080f25';ctx.beginPath();ctx.roundRect(x-9,y-16,18,31,9);ctx.fill();ctx.fillStyle='#ffd38a';ctx.shadowColor='#ffad55';ctx.shadowBlur=13;ctx.fillRect(x-2,y-7,4,12);ctx.shadowBlur=0}
-if(s.hazard){let y=s.top+95,x=(s.l+s.r)/2+Math.sin(time*1.7+s.seed*9)*((s.r-s.l)*.22);ctx.save();ctx.translate(x,y);ctx.rotate(time*2.8);ctx.shadowColor='#ff6687';ctx.shadowBlur=15;ctx.fillStyle='#ff708e';ctx.beginPath();for(let i=0;i<20;i++){let a=i*Math.PI/10,rr=i%2?12:19;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.fillStyle='#20213c';ctx.beginPath();ctx.arc(0,0,5,0,7);ctx.fill();ctx.restore()}
-}}
-function drawSoul(s){let y=s.y+Math.sin(time*2.5+s.phase)*5;ctx.save();ctx.shadowColor='#6af4ff';ctx.shadowBlur=18;let g=ctx.createRadialGradient(s.x-3,y-4,1,s.x,y,13);g.addColorStop(0,'#fff');g.addColorStop(.35,'#a5ffff');g.addColorStop(1,'#35b9e8');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,y,7,0,7);ctx.fill();ctx.restore();ctx.strokeStyle='#c8ffff99';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,y,12+Math.sin(time*3)*2,0,7);ctx.stroke()}
-function drawHero(){let h=hero,x=h.x,y=h.y;ctx.save();ctx.translate(x,y);if(h.spin>0)ctx.rotate((1-h.spin)*Math.PI*2);let tilt=h.cling?(h.side?-.12:.12):clamp(h.vx/1000,-.45,.45);ctx.rotate(tilt);
-ctx.shadowColor='#67eaff';ctx.shadowBlur=22;
-ctx.strokeStyle='#7cefff';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-2,8);ctx.quadraticCurveTo(-18,17+Math.sin(time*12)*3,-29-Math.min(17,Math.abs(h.vx)/35),7+Math.sin(time*9)*5);ctx.stroke();
-let body=ctx.createRadialGradient(-5,-17,2,0,-3,27);body.addColorStop(0,'#ffffff');body.addColorStop(.42,'#d7f8ff');body.addColorStop(1,'#6ca9d2');ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-15,8);ctx.quadraticCurveTo(-20,-8,-14,-22);ctx.quadraticCurveTo(-9,-34,2,-30);ctx.quadraticCurveTo(17,-26,16,-8);ctx.lineTo(14,9);ctx.quadraticCurveTo(9,4,5,11);ctx.quadraticCurveTo(0,4,-5,11);ctx.quadraticCurveTo(-10,5,-15,8);ctx.fill();
-ctx.fillStyle='#14223e';ctx.beginPath();ctx.ellipse(-5,-12,2.4,4,0,0,7);ctx.ellipse(7,-12,2.4,4,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-5.7,-13,1,0,7);ctx.arc(6.3,-13,1,0,7);ctx.fill();
-ctx.strokeStyle='#8c6bff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-12,0);ctx.quadraticCurveTo(0,7,13,-1);ctx.stroke();ctx.restore()}
-function drawHud(){ctx.save();ctx.fillStyle='#f2fbff';ctx.font='900 25px system-ui';ctx.fillText(maxH+' м',17,39);ctx.fillStyle='#8af8ff';ctx.font='bold 14px system-ui';ctx.fillText('✦ '+earned,18,61);ctx.fillStyle='#dcefff99';ctx.beginPath();ctx.roundRect(W-47,15,34,34,11);ctx.fill();ctx.fillStyle='#172743';ctx.fillRect(W-38,25,4,14);ctx.fillRect(W-27,25,4,14);if(paused){ctx.fillStyle='#050a1bdc';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='900 34px system-ui';ctx.fillText('ПАУЗА',W/2,H/2);ctx.font='13px system-ui';ctx.fillText('Коснись, чтобы продолжить',W/2,H/2+29)}ctx.restore()}
+function drawTower(){
+let top=camY-130,bottom=camY+H+130;
+for(let s of segments){
+ if(s.bottom<top||s.top>bottom)continue;
+ let a=edgeAt(s.top),b=edgeAt(s.bottom),l0=a.l,l1=b.l,r0=a.r,r1=b.r;
+ let left=ctx.createLinearGradient(0,0,Math.max(1,l0),0);left.addColorStop(0,'#101b31');left.addColorStop(.72,'#253b5b');left.addColorStop(1,'#31496b');
+ let right=ctx.createLinearGradient(r0,0,W,0);right.addColorStop(0,'#31496b');right.addColorStop(.3,'#243957');right.addColorStop(1,'#0c172d');
+ poly([[0,s.top],[l0,s.top],[l1,s.bottom],[0,s.bottom]],left);
+ poly([[r0,s.top],[W,s.top],[W,s.bottom],[r1,s.bottom]],right);
+ // Stone ribs and narrow cyan edge lights
+ ctx.strokeStyle='#9ec9e52a';ctx.lineWidth=2;ctx.beginPath();
+ ctx.moveTo(l0-18,s.top);ctx.lineTo(l1-18,s.bottom);ctx.moveTo(r0+18,s.top);ctx.lineTo(r1+18,s.bottom);ctx.stroke();
+ ctx.strokeStyle=s.type==='ice'?'#9dfaff':s.type==='moss'?'#b99aff':'#6e9ac4';ctx.lineWidth=3;
+ ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(l0,s.top);ctx.lineTo(l1,s.bottom);ctx.moveTo(r0,s.top);ctx.lineTo(r1,s.bottom);ctx.stroke();ctx.shadowBlur=0;
+ for(let j=0;j<5;j++){let y=s.top+18+j*36,t=(y-s.top)/190,l=mix(l0,l1,t),r=mix(r0,r1,t);
+   ctx.fillStyle='#b8dfff19';ctx.fillRect(0,y,l-7,2);ctx.fillRect(r+7,y,W-r,2);
+   ctx.fillStyle='#d5efff24';ctx.fillRect(l-13,y-5,7,10);ctx.fillRect(r+6,y-5,7,10);
+ }
+ // Recessed gothic window details
+ if(s.seed>.34){let x=s.seed>.66?s.l*.52:s.r+(W-s.r)*.48,y=s.top+62;
+   ctx.fillStyle='#050b19';ctx.beginPath();ctx.roundRect(x-11,y-20,22,39,11);ctx.fill();
+   ctx.strokeStyle='#80b8dc55';ctx.lineWidth=1;ctx.stroke();
+   ctx.fillStyle='#ffd994';ctx.shadowColor='#ffc36e';ctx.shadowBlur=16;ctx.fillRect(x-2,y-9,4,14);ctx.shadowBlur=0;
+ }
+ if(s.hazard){let y=s.top+95,x=(s.l+s.r)/2+Math.sin(time*1.7+s.seed*9)*((s.r-s.l)*.22);
+   ctx.save();ctx.translate(x,y);ctx.rotate(time*2.8);ctx.shadowColor='#ff6687';ctx.shadowBlur=22;
+   let g=ctx.createRadialGradient(-4,-5,1,0,0,20);g.addColorStop(0,'#fff0f4');g.addColorStop(.25,'#ffb2c5');g.addColorStop(1,'#e53f70');ctx.fillStyle=g;
+   ctx.beginPath();for(let i=0;i<20;i++){let an=i*Math.PI/10,rr=i%2?12:20;ctx.lineTo(Math.cos(an)*rr,Math.sin(an)*rr)}ctx.closePath();ctx.fill();
+   ctx.fillStyle='#29172b';ctx.beginPath();ctx.arc(0,0,5,0,7);ctx.fill();ctx.restore();
+ }
+}
+}function drawSoul(s){let y=s.y+Math.sin(time*2.5+s.phase)*5;ctx.save();ctx.shadowColor='#6af4ff';ctx.shadowBlur=18;let g=ctx.createRadialGradient(s.x-3,y-4,1,s.x,y,13);g.addColorStop(0,'#fff');g.addColorStop(.35,'#a5ffff');g.addColorStop(1,'#35b9e8');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,y,7,0,7);ctx.fill();ctx.restore();ctx.strokeStyle='#c8ffff99';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,y,12+Math.sin(time*3)*2,0,7);ctx.stroke()}
+function drawHero(){
+let h=hero,x=h.x,y=h.y;ctx.save();ctx.translate(x,y);
+if(h.spin>0)ctx.rotate((1-h.spin)*Math.PI*2);
+let tilt=h.cling?(h.side?-.2:.2):clamp(h.vx/850,-.55,.55);ctx.rotate(tilt);
+ctx.shadowColor='#68efff';ctx.shadowBlur=25;
+// trailing scarf
+ctx.strokeStyle='#6beeff';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+ctx.moveTo(-2,8);ctx.bezierCurveTo(-17,16+Math.sin(time*13)*4,-23,1+Math.sin(time*10)*6,-37-Math.min(18,Math.abs(h.vx)/32),8);ctx.stroke();
+// legs and arms, animated silhouette
+let swing=h.cling?Math.sin(time*9)*3:Math.sin(time*15)*7;
+ctx.strokeStyle='#b6f5ff';ctx.lineWidth=5;ctx.beginPath();
+ctx.moveTo(-7,8);ctx.lineTo(-12+swing,20);ctx.moveTo(8,7);ctx.lineTo(13-swing,19);
+ctx.moveTo(-12,-12);ctx.lineTo(-20, -4+swing);ctx.moveTo(12,-12);ctx.lineTo(19,-4-swing);ctx.stroke();
+// luminous body
+let body=ctx.createRadialGradient(-5,-19,2,0,-4,29);body.addColorStop(0,'#fff');body.addColorStop(.4,'#d7faff');body.addColorStop(1,'#5d9ec9');
+ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-14,8);ctx.quadraticCurveTo(-20,-8,-14,-23);ctx.quadraticCurveTo(-8,-36,3,-31);ctx.quadraticCurveTo(17,-26,16,-8);ctx.lineTo(14,9);ctx.quadraticCurveTo(6,5,3,11);ctx.quadraticCurveTo(-4,5,-7,11);ctx.quadraticCurveTo(-10,6,-14,8);ctx.fill();
+ctx.fillStyle='#10213a';ctx.beginPath();ctx.ellipse(-5,-13,2.4,4,0,0,7);ctx.ellipse(7,-13,2.4,4,0,0,7);ctx.fill();
+ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-5.7,-14,1,0,7);ctx.arc(6.3,-14,1,0,7);ctx.fill();
+ctx.strokeStyle='#9b7aff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-12,0);ctx.quadraticCurveTo(0,7,13,-1);ctx.stroke();
+ctx.restore();
+}function drawHud(){ctx.save();ctx.fillStyle='#f2fbff';ctx.font='950 25px system-ui';ctx.fillText(maxH+' м',17,39);ctx.fillStyle='#8af8ff';ctx.font='900 14px system-ui';ctx.fillText('✦ '+earned,18,61);ctx.fillStyle='#dcefff99';ctx.beginPath();ctx.roundRect(W-47,15,34,34,11);ctx.fill();ctx.fillStyle='#172743';ctx.fillRect(W-38,25,4,14);ctx.fillRect(W-27,25,4,14);if(paused){ctx.fillStyle='#050a1bdc';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='900 34px system-ui';ctx.fillText('ПАУЗА',W/2,H/2);ctx.font='13px system-ui';ctx.fillText('Коснись, чтобы продолжить',W/2,H/2+29)}ctx.restore()}
 function render(){ctx.setTransform(cv.dpr,0,0,cv.dpr,0,0);drawBackground();ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);ctx.translate(0,-camY);drawTower();for(let s of souls)if(!s.got&&s.y>camY-100&&s.y<camY+H+100)drawSoul(s);for(let t of hero.trail){ctx.globalAlpha=t.l/.3;ctx.fillStyle='#8cf6ff';ctx.beginPath();ctx.arc(t.x,t.y,4*t.l/.3,0,7);ctx.fill()}ctx.globalAlpha=1;if(!dead)drawHero();for(let p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.restore();if(mode==='play')drawHud();if(shake>0)shake=Math.max(0,shake-.016)}
 function resize(){let scale=Math.min(innerWidth/W,innerHeight/H),d=Math.min(devicePixelRatio||1,2);cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.dpr=d}
 addEventListener('resize',resize);resize();
