@@ -93,7 +93,7 @@ addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&!e.rep
 function update(dt){time+=dt;if(hold&&!hold.fired&&performance.now()-hold.at>300){hold.fired=true;jump(true)}
 for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=180*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
 if(dead)return;if(hero.spin>0)hero.spin=Math.max(0,hero.spin-dt*2.7);
-if(hero.cling){let e=edgeAt(hero.y);if(!e){hero.cling=false;hero.vx=0;hero.vy=90}else{hero.x=hero.side?e.r-17:e.l+17;hero.y+=(e.s.type==='ice'?115:e.s.type==='moss'?23:48)*dt;if(hero.y>e.s.wallBottom-5){hero.cling=false;hero.vx=0;hero.vy=90}}}
+if(hero.cling){let e=edgeAt(hero.y);if(!e){hero.cling=false;hero.vx=0;hero.vy=90}else{hero.x=hero.side?e.r-17:e.l+17;hero.y-=(e.s.type==='ice'?115:e.s.type==='moss'?23:48)*dt;if(hero.y>e.s.wallBottom-5){hero.cling=false;hero.vx=0;hero.vy=90}}}
 else{const oldX=hero.x,oldY=hero.y;hero.vy+=G*dt;hero.x+=hero.vx*dt;hero.y+=hero.vy*dt;let e=edgeAt(hero.y),rad=12;
 // Swept wall contact prevents tunnelling through a narrow wall edge on fast mobile frames.
 if(e&&hero.side===1&&oldX+rad<e.r&&hero.x+rad>=e.r){hero.x=e.r-17;hero.cling=true;hero.vx=hero.vy=0;hero.contactAt=performance.now();burst(hero.x,hero.y,9,'#b5faff');haptic('soft')}
