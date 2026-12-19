@@ -6,7 +6,33 @@
 <div id="hud"><div id="top"><div class="panel" id="lap"><div class="small">POSITION / LAP</div><div class="big"><span id="pos">1</span> <span class="small">/ 5</span>　<span id="lapnum">1</span><span class="small"> / 3</span></div><div id="classification"><div><b>P1</b> YOU <span>#44</span></div><div><b>P2</b> APEX <span id="gap1">+0.000</span></div><div><b>P3</b> HAM <span id="gap2">+0.000</span></div></div></div><div class="panel"><div class="small">BEST LAP</div><div class="big yellow" id="best">—</div></div></div><div id="center">SPA-FRANCORCHAMPS　•　WET RACE</div><div id="right" class="panel"><div class="small">RACE CONTROL</div><div class="big" id="status">READY</div><div class="small" id="weather">RAIN • 12°C</div><div class="small" id="lapclock">LAP TIME　00:00.000</div></div><div id="speedbox"><div><span id="speed">000</span><span class="small"> KM/H</span></div><div><span class="small">GEAR</span> <span id="gear">N</span></div><div id="rpmwrap"><div id="rpm"></div></div></div><canvas id="minimap" width="270" height="190"></canvas><div id="hint">W / ↑ ГАЗ　 S / ↓ ТОРМОЗ　 A D / ← → РУЛЬ　 C КАМЕРА　 P ПАУЗА　 R РЕСТАРТ</div></div>
 <div id="mobile"><button class="touch left" aria-label="Руль влево" data-key="ArrowLeft">◀</button><button class="touch rightbtn" aria-label="Руль вправо" data-key="ArrowRight">▶</button><button class="touch brake" aria-label="Тормоз" data-key="ArrowDown">▼</button><button class="touch gas" aria-label="Газ" data-key="ArrowUp">▲</button><button class="touch cam" id="camBtn">КАМЕРА</button></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+function fallback2D(){
+ const c=document.createElement('canvas');c.id='raceFallback';c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block';document.body.insertBefore(c,document.getElementById('hud'));const g=c.getContext('2d');
+ let w=0,h=0,t=0,spd=0,steer=0,lap=1,dist=0,cam=0;const keys={};
+ function resize(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;g.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);w=innerWidth;h=innerHeight}
+ resize();addEventListener('resize',resize);
+ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='c')cam=1-cam;if(e.key.toLowerCase()==='r'){spd=0;dist=0;lap=1}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+ document.querySelectorAll('.touch[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,()=>keys[k]=false))});document.getElementById('camBtn').onclick=()=>cam=1-cam;
+ const track=[[-.42,.18],[-.2,.12],[.2,.13],[.42,.27],[.36,.52],[.08,.62],[-.28,.55],[-.42,.35],[-.42,.18]];
+ function frame(){requestAnimationFrame(frame);const dt=.016;t+=dt;const gas=keys.w||keys.arrowup,br=keys.s||keys.arrowdown,L=keys.a||keys.arrowleft,R=keys.d||keys.arrowright;spd=Math.max(0,Math.min(330,spd+(gas?38:-8)*dt-(br?100*dt:0)));steer+=(Number(!!R)-Number(!!L)-steer)*Math.min(1,dt*5);dist+=spd*dt/9000;if(dist>=lap){lap++;} 
+ const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#030914');sky.addColorStop(.58,'#101d2a');sky.addColorStop(1,'#07100d');g.fillStyle=sky;g.fillRect(0,0,w,h);
+ const horizon=h*.38;g.fillStyle='#07130f';g.fillRect(0,horizon,w,h-horizon);
+ const shift=Math.sin(t*.23)*w*.12-steer*w*.13;const cx=w*.5+shift;
+ g.fillStyle='#1b252e';g.beginPath();g.moveTo(cx-w*.09,horizon);g.lineTo(cx+w*.09,horizon);g.lineTo(cx+w*.72,h);g.lineTo(cx-w*.72,h);g.closePath();g.fill();
+ g.strokeStyle='#e7e8e5';g.lineWidth=3;g.setLineDash([22,18]);g.beginPath();g.moveTo(cx,horizon);g.lineTo(cx,h);g.stroke();g.setLineDash([]);
+ for(let i=0;i<24;i++){let z=(i/24+(t*spd/900)%1);let y=horizon+(z*z)*(h-horizon);let x=cx+(i%2?1:-1)*(w*.1+z*w*.55);g.fillStyle=i%2?'#dce4e8':'#c71d30';g.fillRect(x-5*z,y-2*z,10*z+1,4*z+1)}
+ for(let i=0;i<14;i++){let z=(i/14+(t*.13)%1);let y=horizon+z*z*(h-horizon);let x=(i%2?0.07:.93)*w+Math.sin(t+i)*12;g.fillStyle='#9bbdd8';g.fillRect(x,y,2+z*2,8+z*15)}
+ function car(x,y,s,color){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#05090e';g.fillRect(-28,-20,56,40);g.fillStyle=color;g.beginPath();g.moveTo(-14,-42);g.lineTo(14,-42);g.lineTo(24,22);g.lineTo(-24,22);g.closePath();g.fill();g.fillRect(-42,14,84,7);g.fillRect(-38,-40,76,6);g.fillStyle='#172c3c';g.beginPath();g.ellipse(0,-12,11,15,0,0,Math.PI*2);g.fill();g.restore()}
+ for(let i=0;i<4;i++){const y=h*(.48+i*.035);car(w*.5+Math.sin(t*.35+i*2)*w*.22,y,.25+i*.12,['#e32636','#1d65d8','#e5ad27','#ddd'][i])}
+ car(cx-steer*24,h*.78,1.05,'#00cfc4');
+ document.getElementById('speed').textContent=String(Math.round(spd)).padStart(3,'0');document.getElementById('gear').textContent=spd<5?'N':String(Math.min(8,Math.floor(spd/42)+1));document.getElementById('rpm').style.width=(15+spd/330*85)+'%';document.getElementById('lapnum').textContent=Math.min(lap,3);document.getElementById('status').textContent=spd>20?'RACING':'READY';document.getElementById('lapclock').textContent='LAP TIME　'+(t%60).toFixed(3).padStart(6,'0');
+ const m=document.getElementById('minimap'),q=m.getContext('2d');q.clearRect(0,0,270,190);q.strokeStyle='#8fa5b8';q.lineWidth=9;q.beginPath();track.forEach((p,i)=>i?q.lineTo(135+p[0]*220,95+p[1]*220):q.moveTo(135+p[0]*220,95+p[1]*220));q.stroke();q.fillStyle='#ffd447';q.beginPath();q.arc(135+Math.sin(dist*6)*30,95+Math.cos(dist*6)*25,6,0,7);q.fill();
+ }
+ frame();
+}
+(async()=>{let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}catch(e2){fallback2D();return}}
+
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);scene.fog=new THREE.FogExp2(0x07111d,.010);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.appendChild(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,900);camera.position.set(0,7,13);
@@ -43,4 +69,5 @@ const look=player.position.clone().add(new THREE.Vector3(Math.sin(player.rotatio
 const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){rp[i*3+1]-=42*dt;if(rp[i*3+1]<0){rp[i*3+1]=55;rp[i*3]=(Math.random()-.5)*230;rp[i*3+2]=(Math.random()-.5)*230}}rainGeo.attributes.position.needsUpdate=true;
 document.getElementById('lapclock').textContent='LAP TIME　'+format(elapsed-lapStart);document.getElementById('speed').textContent=String(Math.round(speed)).padStart(3,'0');document.getElementById('gear').textContent=speed<5?'N':String(Math.min(8,Math.floor(speed/42)+1));document.getElementById('rpm').style.width=(15+(speed/330)*85)+'%';document.getElementById('lapnum').textContent=Math.min(lap,3);if(!finished&&speed>20)document.getElementById('status').textContent=paused?'PAUSED':(finished?'FINISH':(speed>20?'RACING':'READY'));drawMap();renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
 </script></body></html>
