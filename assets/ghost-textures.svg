@@ -7,7 +7,7 @@
  <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <!-- ghost runner -->
-<g transform="translate(128 0)" stroke="#10152e" stroke-width="4" stroke-linejoin="round">
+<g transform="translate(64 0)" stroke="#10152e" stroke-width="4" stroke-linejoin="round">
  <path d="M-39 85 Q-60 61 -44 30 Q-33 4 0 8 Q34 10 39 42 Q44 67 25 86 L12 79 L0 92 L-13 80Z" fill="url(#hood)"/>
  <path d="M-29 31 Q-18 4 9 10 Q35 14 39 42 Q23 28 8 34 Q-12 42 -29 31" fill="#f7ffff"/>
  <path d="M-4 38 Q20 25 37 42 L36 62 Q20 79 -3 69Z" fill="#0b1530"/>
@@ -16,7 +16,7 @@
  <path d="M-31 50 Q-56 39 -66 54 Q-48 61 -31 62" fill="#8d42e7" stroke="#351c73" stroke-width="3"/>
 </g>
 <!-- wall tile -->
-<g transform="translate(256 0)" stroke="#0a1129" stroke-width="4" stroke-linejoin="round">
+<g transform="translate(192 0)" stroke="#0a1129" stroke-width="4" stroke-linejoin="round">
  <rect x="-59" y="5" width="118" height="118" rx="5" fill="#111a36"/>
  <path d="M-56 10 H-4 V45 H-56Z M1 10 H56 V45 H1Z M-56 50 H-18 V83 H-56Z M-14 50 H56 V83 H-14Z M-56 88 H-2 V120 H-56Z M3 88 H56 V120 H3Z" fill="url(#stone)"/>
  <path d="M-51 14 H-10 M6 14 H50 M-51 54 H-23 M-9 54 H49 M-51 92 H-8 M8 92 H50" stroke="#8f9bd0" stroke-opacity=".35" stroke-width="3"/>
@@ -24,7 +24,7 @@
  <path d="M22 51 l10 -13 8 13 -7 12Z M-43 91 l9 -12 7 12 -8 8Z" fill="#28cfff" stroke="#7cf5ff" stroke-width="2" filter="url(#glow)"/>
 </g>
 <!-- soul orb -->
-<g transform="translate(384 0)" filter="url(#glow)">
+<g transform="translate(448 0)" filter="url(#glow)">
  <circle cx="0" cy="64" r="34" fill="#8b35e8" opacity=".22"/>
  <path d="M0 22 C-7 38 -27 45 -25 69 C-24 92 -10 105 0 105 C17 105 29 89 27 70 C26 54 13 48 11 34 C8 45 4 48 0 52 C-5 42 1 32 0 22Z" fill="url(#orb)" stroke="#5c24bd" stroke-width="4"/>
  <ellipse cx="-9" cy="73" rx="5" ry="8" fill="#24104f"/><ellipse cx="9" cy="73" rx="5" ry="8" fill="#24104f"/>
